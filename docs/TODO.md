@@ -44,8 +44,37 @@
 - 不新增 DRAFT、CANCELLED、VALIDATING、urgencyLevel 或獨立 PendingList。
 - 不為展示額外實作完整審核、派工、Technician 工作台。
 
-## 測試演進
+## 測試演進與骨架基線
 
-目前 SkeletonTest 明確斷言未完成的方法會拋 TODO。每完成一個方法，須同步把對應 guard 改成真正的正向、反向及副作用測試；其餘 TODO guard 保留。不要僅刪除測試讓功能假裝完成。
+- 目前 `SkeletonTest` 明確斷言未完成的方法會拋 TODO。每完成一個方法，須同步把對應 guard 改成真正的正向、反向及副作用測試；其餘 TODO guard 保留。不要僅刪除測試讓功能假裝完成。
+- 骨架基線已於 Windows JDK 21 驗證通過（`ALL_TESTS_PASSED assertions=192`、`BOOT_OK users=4 equipment=6 requests=7`、`GUI_SMOKE_OK visible=true screens=9`；macOS／Linux 原生環境尚未驗證）。
+- 未來成功 D-N 提交後才應得到案件 `7→8`、待審核 `2→3`、A001／A002 通知各 `0→1`；本骨架目前仍是 `7、2、0、0`。
 
-未來成功 D-N 提交後才應得到案件 7→8、待審核 2→3、A001／A002 通知各 0→1；本骨架目前仍是 7、2、0、0。
+---
+
+## 建議分工與 GitHub Issues（I01–I12）
+
+> 以下為初步任務拆解與檔案 Ownership 建議，小組可依能力與時間調整，避免多人同時編輯同一支 Domain 檔。
+
+| Issue | 建議 owner／branch | 主要檔案 | 驗收條件 |
+| --- | --- | --- | --- |
+| I01 Confirm shared implementation contracts | Member D；`docs/shared-contracts` | `DESIGN.md`、`MemoryStore`、`RequestFlow` | 寫入／唯一 ID 原子性、取消 callback、通知結果資料明定 |
+| I02 Validate model and updated Class Diagram signatures | Member A；`test/model-contracts` | domain 契約測試、`DESIGN.md` | 五類別、String、Boolean、static 與 getter 一致 |
+| I03 Improve Login and Equipment UI | Member A；`feat/demo-auth-equipment` | `LoginPanel`、`EquipmentStepPanel`、`User`、`Equipment` | AC01／02 對應基本資料與篩選；角色限制維持 |
+| I04 Implement required field validation | Member B；`feat/request-validation` | `MaintenanceRequest`、`RequiredFieldsDialog` | AC03：缺設備／分類／全空白描述阻擋，保留資料 |
+| I05 Implement photo validation and preview | Member B；`feat/photo-validation` | `MaintenanceRequest`、`DetailsStepPanel`、`InvalidPhotoDialog` | AC04／05：大小寫、空附件、偽裝、損毀、不可讀；先驗證再預覽 |
+| I06 Implement duplicate detection | Member B；`feat/duplicate-check` | `MaintenanceRequest`、`DuplicateRequestDialog` | AC06：同 ID＋四種未結案；排除已結案／不同設備 |
+| I07 Confirm and implement authorized summary | Member B；`feat/authorized-summary` | `MaintenanceRequest`、`RequestFlow`、`DuplicateRequestDialog` | 先有授權決定；AC07 三欄 Map／Integer count、不洩他人資料；未核准維持 Boolean |
+| I08 Complete wizard back, cancel and consent lifecycle | Member C；`feat/wizard-draft` | `RequestDraft`、`RootPanel`、`Student.cancelDraft` | AC08／09：保留、重設同意、確認取消清除；不建案不通知；`Student.java` 與 B 協調交接 |
+| I09 Implement final revalidation and creation | Member B；`feat/request-creation` | `Student`、`MaintenanceRequest`、`MemoryStore` | AC10／12：最終重驗、唯一 ID／時間／狀態，儲存一次、失敗零副作用 |
+| I10 Implement notifications and real receipt binding | Member A（Administrator）＋Member D（串接）；`feat/admin-notifications` | `Administrator`、`RootPanel`、`ReceiptStepPanel` | AC11／12：所有管理員各一次；實際通知結果；已保存案件才顯示成功 |
+| I11 Run integrated Demo regression | Member D；`test/uc01-regression` | `src/test`、驗收紀錄 | SC01–SC20 實際紀錄；正向與反向測試取代已完成項目的 TODO guard |
+| I12 Verify installation instructions and capture two screens | Member E；`docs/installation-evidence` | 安裝驗證補充、截圖附件（不修改 `src`） | 約 2–3 小時；依既定步驟重跑、記錄結果與兩張截圖 |
+
+### 檔案 Ownership 原則
+
+- **Member A**：`User`、`Equipment`、`Administrator`；登入、設備與管理員查詢畫面。
+- **Member B**：`MaintenanceRequest` 與 `Student.submitRequest`；核心驗證、查重及建案（依 I04 → I05 → I06 → I07／I09 順序進行）。
+- **Member C**：`RequestDraft`、Details／Review／Receipt 等 UI 葉節點；`Student.cancelDraft` 以獨立 PR 交接，不與 B 同時編輯 `Student.java`。
+- **Member D**：`Main`、`MemoryStore`、`SessionContext`、`RequestFlow`、`RootPanel`、`RequestWizardPanel`；最終整合與 regression。
+- **Member E**：操作說明補充與指定截圖；不改 `src`、資料種子、核心流程或整合檔。

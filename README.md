@@ -42,13 +42,8 @@ campus-maintenance-system/
 ├── .gitignore
 ├── README.md
 ├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── MODULE_INTERFACES.md
-│   ├── SPEC_DECISIONS.md
-│   ├── GITHUB_WORKFLOW.md
-│   ├── ISSUES.md
+│   ├── DESIGN.md
 │   ├── TODO.md
-│   ├── TEST_RESULTS.md
 │   └── AI_USAGE.md
 ├── scripts/
 │   ├── build.ps1
@@ -75,7 +70,7 @@ campus-maintenance-system/
     └── {AllTests,Checks,ContractTest,SkeletonTest,UiSmokeTest}.java
 ```
 
-大括號是精簡列示；完整逐檔目錄及責任見 [ARCHITECTURE](docs/ARCHITECTURE.md)。編譯產生的 `build/` 不納入 Git／交付 ZIP。
+大括號是精簡列示；完整套件責任與介面規格見 [DESIGN](docs/DESIGN.md)。編譯產生的 `build/` 不納入 Git／交付 ZIP。
 
 ## Prerequisites and Installation
 
@@ -161,7 +156,7 @@ java -jar build/campus-maintenance-system.jar --smoke-ui
 
 ## Team Collaboration Rules
 
-1. 先共同確認 [Module Interface Table](docs/MODULE_INTERFACES.md) 與檔案 Ownership；新增 application／UI 介面是實作層提案，不是新增 Domain Model。
+1. 先共同確認 [System Design & Module Interfaces](docs/DESIGN.md) 與 [TODO / 分工清單](docs/TODO.md)；新增 application／UI 介面是實作層提案，不是新增 Domain Model。
 2. 每個 Java 檔同時只有一個 owner；其他人提出 Issue／PR 建議，不同時改 `MaintenanceRequest.java`、`RootPanel.java`。
 3. Domain 契約改動必須先確認、更新文件、取得相依模組同意。維持五個 Domain Classes，不新增 Controller／Form／Notification 領域類別。
 4. `allowDuplicate`、照片規則、摘要 Map 與 getter 是本輪修訂提案；匿名摘要授權未核准時只允許 Boolean 提醒。
@@ -182,10 +177,10 @@ java -jar build/campus-maintenance-system.jar --smoke-ui
 
 可在 GitHub 手動設定 main 分支保護與 review 要求；本交付未替你建立遠端或修改設定，也沒有建立 CI。
 
-從解壓縮到首次 Push 的完整指令見 [GITHUB_WORKFLOW](docs/GITHUB_WORKFLOW.md)，待建立的 Issues 見 [ISSUES](docs/ISSUES.md)。
+待建立的 Issues 與五人分工見 [TODO](docs/TODO.md)。
 
 ## Validation and Next Work
 
-實際結果與環境限制見 [TEST_RESULTS](docs/TEST_RESULTS.md)。完成骨架測試不等於完成 AC01–12；後續工作、BR／AC／Scenario 對應與完成條件見 [TODO](docs/TODO.md)。
+完成骨架測試不等於完成 AC01–12；骨架測試基線、後續工作、BR／AC／Scenario 對應與分工見 [TODO](docs/TODO.md)。
 
 本課程說明要求程式與 UML 相互參照，AI 使用聲明需如實記錄；本骨架僅提供程式及畫面，不代替組員創作系統分析。見 [AI_USAGE](docs/AI_USAGE.md)。
