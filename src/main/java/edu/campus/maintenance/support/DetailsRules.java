@@ -18,10 +18,11 @@ public final class DetailsRules {
     public static boolean validateRequiredFields(
             Equipment equipment, String category, String description) {
         return equipment != null
-                && category != null
-                && IssueCategories.VALUES.contains(category)
-                && description != null
-                && !description.isBlank();
+            && !equipment.getEquipmentId().isBlank()
+            && category != null
+            && IssueCategories.VALUES.contains(category)
+            && description != null
+            && !description.isBlank();
     }
 
     public static boolean validatePhoto(String photoPath) {
