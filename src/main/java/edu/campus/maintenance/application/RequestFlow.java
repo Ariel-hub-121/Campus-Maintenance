@@ -22,7 +22,7 @@ public final class RequestFlow {
 
     /** Until approval, student UI must use only checkDuplicate; never call this adapter. */
     public List<Map<String, Object>> approvedSummaries(Equipment equipment) {
-        throw new IllegalStateException("摘要授權待確認；目前僅允許有／無未結案提醒。TODO BR06");
+        throw new IllegalStateException("摘要授權待確認；目前僅允許有／無未結案提醒（BR06）。");
     }
 
     public MaintenanceRequest confirm(Student student, RequestDraft draft) {

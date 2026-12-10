@@ -1,6 +1,6 @@
-# 後續待實作 Checklist 與五人分工（UC01）
+# 實作進度 Checklist 與五人分工（UC01）
 
-所有項目以實際程式與測試為準。骨架可跑不等於完整 UC01；下列所有個人任務、Issue 與最終驗收勾選均保留**未驗收**狀態，實際貢獻依最後完成內容記錄。沒有新增 UC04–06 的完整功能、Email、獨立 PendingList 或持久草稿狀態。
+所有項目以實際程式與測試為準。核心開發任務（P00–P10）已完成並通過 9 組自動化測試（520 assertions）；**最終人工驗收 Checklist（SC01–SC20 實測紀錄與乾淨 JDK 21 解壓驗證，P11）仍保留未勾選待團隊逐項確認**。沒有新增 UC04–06 的完整功能、Email、獨立 PendingList 或持久草稿狀態。
 
 > 本文件依《五人分工與職責說明書 v1.0（2026-12-09）》同步，以 **A–E／P00–P11** 取代舊版 I01–I12 分工，不再重複維護兩套工作清單。
 
@@ -16,15 +16,15 @@
 
 ## 共同介面與待確認決策（G01–G06）
 
-保留既定 Domain APIs；以下為小組必須先確認的實作層契約（P00 統籌確認，不把提案當成已完成程式）：
+保留既定 Domain APIs；G01–G06 實作層契約均已完成對齊並串接，僅 **BR06 匿名分組摘要授權** 維持待核准降級模式：
 
-- [ ] **G01（B／D）**：確認 `DetailsRules.validateRequiredFields(Equipment, String, String): Boolean` 與 `validatePhoto(String): Boolean`（static 提案；註：`main` 目前已建立 `support/DetailsRules.java`，須確認沿用或移至 `business/DetailsRules.java`）。由 D 讓 `MaintenanceRequest` 同名既定方法委派，不在 UI 寫第二套規則。
-- [ ] **G02（C／D）**：確認 `DuplicateQueries.hasOpenRequest(Equipment): Boolean` 與 `getOpenRequestSummaries(Equipment): List<Map<String, Object>>`（static 提案，`business/DuplicateQueries.java*`）。摘要僅含 `issueCategory:String`、`repairStatus:String`、`count:Integer`。
-- [ ] **G03（D）**：確認 `MemoryStore.saveNew(MaintenanceRequest): void`（提案）的唯一 ID 檢查、正式加入一次、失敗副作用及最終查重到保存的協調方式；儲存不負責發通知。
-- [x] **G04（C／D）**：`Student.cancelDraft(): void` 保留 UML 介面不持有 Swing 元件，`RequestFlow.cancel(Student, RequestDraft)` 清除當次 UI `RequestDraft`，`RootPanel` 同步清除預覽並返回學生首頁（已合併 `ru-AC09`）。
-- [ ] **G05（D／B／C）**：既有 `confirm` 回傳 `MaintenanceRequest`／`null` 無法直接區分必填、照片、未確認重複；確認真實失敗原因回報機制（可評估 `application/SubmissionOutcome.java*`，不得為診斷重複提交或更改 Domain 簽章）。
-- [ ] **G06（D／E）**：保留 `ReceiptStepPanel.bind(MaintenanceRequest)`；確認是否採用 overload `bind(MaintenanceRequest, Map<String, Boolean>)` 傳遞實際管理員接收結果；補送／回滾政策未定，不自動新增。
-- [ ] **BR06 摘要授權（原檔 C.1）**：另待小組確認；未核准前僅顯示有／無未結案，不顯示總數、分組或他人原始資料；核准後亦不得將他人完整 `MaintenanceRequest` 交給學生 UI。
+- [x] **G01（B／D）**：採用 `support/DetailsRules.java` 提供 `validateRequiredFields(Equipment, String, String)` 與 `validatePhoto(String)`，由 `MaintenanceRequest` 委派並核對 `MemoryStore` 固定設備清單。
+- [x] **G02（C／D）**：`business/DuplicateQueries.hasOpenRequest(Equipment): Boolean` 已實作並由 `MaintenanceRequest` 委派；`getOpenRequestSummaries(Equipment)` 依 BR06 授權決策維持明確 TODO。
+- [x] **G03（D）**：`MemoryStore.saveNew(MaintenanceRequest): void`（`synchronized`）已實作唯一 ID 檢查、正式保存一次、失敗不留副作用，且不負責發通知。
+- [x] **G04（C／D）**：`Student.cancelDraft(): void` 保留 UML 介面不持有 Swing 元件，`RequestFlow.cancel(Student, RequestDraft)` 清除當次 UI `RequestDraft`，`RootPanel` 同步清除預覽並返回學生首頁。
+- [x] **G05（D／B／C）**：已實作 `application/SubmissionOutcome.java` 與 `RequestFlow.submit(Student, RequestDraft)`，在不改 Domain 簽章下明確區分失敗原因。
+- [x] **G06（D／E）**：保留 `ReceiptStepPanel.bind(MaintenanceRequest)` 並已實作 overload `bind(MaintenanceRequest, Map<String, Boolean>)`，由 `RootPanel` 傳入實際管理員接收結果顯示明細。
+- [ ] **BR06 摘要授權（原檔 C.1）**：待小組確認；未核准前維持 Boolean 降級提醒，不顯示總數、分組或他人原始資料。
 
 ---
 
@@ -48,18 +48,18 @@
 
 | Issue | Owner／Reviewer | Branch／依賴 | 主要檔案 | 驗收條件與對應需求 |
 | --- | --- | --- | --- | --- |
-| [ ] **P00** Confirm Shared Interfaces and File Ownership | **D**；R: A（主要），B／C 核對規則，E 核對顯示 | `chore/shared-contracts`；無（第一個 PR） | `docs/DESIGN.md`、`docs/TODO.md`、必要 helper 宣告、`T/AllTests.java` 及既有 TODO guard | 確認 G01–G06 與檔案 owner；同步本文件取代舊 I01–I12；拆分 TODO guard 供各人平行開發；未完成仍拋 TODO |
-| [ ] **P01** Complete Login, Dashboards and Equipment Selection | **A**；R: D | `feat/login-equipment`；依賴 P00（Root callback 由 D 協調） | `J/domain/{User,Equipment}.java`、`J/application/SessionContext.java`、`J/ui/screen/{LoginPanel,StudentDashboardPanel,AdministratorDashboardPanel,EquipmentStepPanel}.java`、`T/AuthEquipmentTest.java*` | SC12、SC18；UC07、S-1；BR01–03、AC02；登入分流正確、登出清 session、四項設備詳情正確、改地點清選擇、未選設備阻擋 Next |
-| [ ] **P02** Verify Demo Data and Build Instructions | **A**；R: D | `test/demo-data-bootstrap`；可用骨架先測（最終驗證待 P11） | `J/demo/DemoData.java`、`scripts/*`、`README.md`、`T/DemoDataTest.java*` | Demo 規格第 5 章；2 Student／2 Admin／3 地點／6 設備／7 案件／6 狀態一致，reset 不累加；乾淨解壓以 JDK 21 可重現 build／test／run |
-| [ ] **P03** Implement Required Fields and Photo Validation | **B**；R: C（主要），D 核對介面 | `feat/details-validation`；依賴 P00 G01（D 讓 MR 委派） | `J/business/DetailsRules.java*`（`main` 現於 `J/support/DetailsRules.java`）、`J/support/IssueCategories.java`、`J/ui/dialog/{RequiredFieldsDialog,InvalidPhotoDialog}.java`、`T/DetailsRulesTest.java*` | SC02、03、14、16；S-2、E2／E3；BR02／04、AC03–05、AC12；有效設備＋六分類＋非空白描述；jpg/jpeg/png 大小寫且可讀可解碼；不直接改 `MaintenanceRequest.java` |
-| [ ] **P04** Complete Issue Details Form and Photo Preview | **B**；R: C（主要），D 核對介面 | `feat/details-photo-ui`；依賴 P03、P00 草稿契約 | `J/ui/screen/DetailsStepPanel.java`、`J/ui/UiSupport.java`、必要 UI 測試 | SC03、06、13、14；S-2；BR03／04／07、AC01、AC04–05；姓名／學號唯讀、聯絡改／清不回寫帳號、先驗證再預覽、Remove Photo 清除、Back／Next／錯誤皆保留輸入 |
-| [ ] **P05** Implement Duplicate Detection and Authorized Summary | **C**；R: B（主要），D 核對介面 | `feat/duplicate-summary`；依賴 P00 G02、A 的 D0（BR06 授權另列阻擋） | `J/business/DuplicateQueries.java*`、`J/support/RepairStatuses.java`、`J/ui/dialog/DuplicateRequestDialog.java`、`T/DuplicateQueriesTest.java*` | SC04、05、11、19、20；S-3、E4；BR05–07、AC06–08；同 `equipmentId` 四種未結案命中、排除 `COMPLETED`／`REJECTED`；AC01 4 筆、L01 0 筆；授權摘要三欄 Map／未核准僅 Boolean |
-| [ ] **P06** Complete Review, Modify and Cancel Flow | **C**；R: B（主要），D 核對串接 | `feat/review-cancel`；依賴 P05、B 表單保存、P00 G04（D 接 hook） | `J/ui/screen/ReviewStepPanel.java`、`J/ui/dialog/{DuplicateRequestDialog,CancelConfirmationDialog}.java`、`J/ui/state/RequestDraft.java`、`T/DraftFlowTest.java*` | SC04–08、SC15；S-3、E1／E4／E5；BR07／11、AC08–09；完整預覽含照片、Edit／Back 保留資料並重設同意、Submit Anyway 仍須最終確認、兩條取消分支正確且零案件／通知 |
-| [ ] **P07** Implement Final Validation and Request Creation | **D**；R: A（主要），B／C 核對規則 | `feat/request-creation`；依賴 P00、P03、P05（可平行準備骨幹） | `J/domain/{Student,MaintenanceRequest}.java`、`J/infrastructure/MemoryStore.java`、`J/application/RequestFlow.java`、`J/ui/RootPanel.java`、`T/SubmissionIntegrationTest.java*` | SC01、02、15–17；S-3／S-4、E2–E4；BR07／08、AC10、AC12；最終重驗必填／照片／新重複、唯一 ID／時間／`PENDING_REVIEW`、正式寫入 `MemoryStore`（7→8）、防連點、失敗零副作用 |
-| [ ] **P08** Implement Notifications and Administrator Notification Screen | **D**；R: A（主要），B／C 核對串接 | `feat/admin-notifications`；依賴 P07 真正保存、P00 G06 | `J/domain/{MaintenanceRequest,Administrator}.java`、`J/application/RequestFlow.java`、`J/ui/screen/{NotificationListPanel,RequestTablePanel}.java`、`T/NotificationTest.java*` | SC09、10、17；S-4；BR09／10、AC11–12；保存後通知全部管理員（A001／A002 各 0→1）、未登入仍接收、Refresh 不重發、不新增 Notification Domain Class 或 Email、交實際結果給 E |
-| [ ] **P09** Bind Submission Receipt to Saved Request | **E**；R: A 或 D | `feat/submission-receipt`；依賴 P00 G06（先離線測，正式串接待 P07／P08） | `J/ui/screen/ReceiptStepPanel.java`、`T/ReceiptPendingViewTest.java*`（可選） | Step 4；BR08／10、AC10；顯示實際 ID／時間／設備／狀態與 D 提供的通知結果；`null` 或無正式 ID 維持 `NOT SUBMITTED`；不呼叫 create／save／notify |
-| [ ] **P10** Verify Pending Request List and Refresh | **E**；R: A 或 D | `feat/pending-requests`；既有 D0 可先測（新案驗收待 P07） | `J/ui/screen/PendingRequestListPanel.java` | SC10；UC03 Demo；BR09、AC11；沿用既有 `viewPendingRequests` 與表格；D0 2 筆、新案後 3 筆、反覆 Refresh 不累加、非 `PENDING_REVIEW` 不列入 |
-| [ ] **P11** Integrate UC01 and Run Cross-role Regression | **D**；R: A（主要），B／C 核對各段，E 核對顯示 | `test/uc01-integration`；依賴 P01–P10 必要交付 | `J/ui/{RootPanel,RequestWizardPanel}.java`、`J/application/RequestFlow.java`、`T/{AllTests,SkeletonTest,UiSmokeTest,SubmissionIntegrationTest*}.java`（A 協助 scripts／交付） | SC01–SC20 完整實測紀錄；D0 成功一次案件 7→8、待審核 2→3、通知各 0→1；全數 BR／AC／S／E 有證據或明列阻擋；A 乾淨解壓驗證 |
+| [x] **P00** Confirm Shared Interfaces and File Ownership | **D**；R: A（主要），B／C 核對規則，E 核對顯示 | `chore/shared-contracts`（已合併 PR #6） | `docs/DESIGN.md`、`docs/TODO.md`、`DuplicateQueries`、`SubmissionOutcome`、`T/AllTests.java` | 已完成 G01–G06 契約定案、文件同步與測試入口統一註冊 |
+| [x] **P01** Complete Login, Dashboards and Equipment Selection | **A**；R: D | `feat/login-equipment`（已合併 PR #5） | `J/domain/{User,Equipment}.java`、`J/application/SessionContext.java`、`J/ui/screen/{LoginPanel,StudentDashboardPanel,AdministratorDashboardPanel,EquipmentStepPanel}.java`、`T/AuthEquipmentTest.java` | 已完成登入去空白／Enter 支援、角色分流、地點設備防呆與 `AuthEquipmentTest` |
+| [x] **P02** Verify Demo Data and Build Instructions | **A**；R: D | `test/demo-data-bootstrap`（已合併 PR #7；乾淨 JDK 21 驗證待 P11） | `J/demo/DemoData.java`、`scripts/*`、`README.md`、`T/DemoDataTest.java` | 已完成 D0 基線測試與 `build.ps1`/`build.sh` 清除舊編譯檔；最終乾淨解壓驗證留待 P11 |
+| [x] **P03** Implement Required Fields and Photo Validation | **B**；R: C（主要），D 核對介面 | `yuting`（已合併 PR #1）＋ D 委派（PR #6） | `J/support/DetailsRules.java`、`J/support/IssueCategories.java`、`J/ui/dialog/{RequiredFieldsDialog,InvalidPhotoDialog}.java` | 已完成必填與 JPEG/PNG 真實解碼驗證，並由 `MaintenanceRequest` 委派與核對固定設備清單 |
+| [x] **P04** Complete Issue Details Form and Photo Preview | **B**；R: C（主要），D 核對介面 | `yuting`（PR #1）＋ `ru-AC08`（PR #2）＋ `ru-UI`（PR #8） | `J/ui/screen/{DetailsStepPanel,PhotoPreviewLabel}.java`、`J/ui/UiSupport.java` | 已完成唯讀帶入、電話可改不回寫、驗證後縮圖預覽與錯誤保留輸入 |
+| [x] **P05** Implement Duplicate Detection and Authorized Summary | **C**；R: B（主要），D 核對介面 | `feat/duplicate-check`（已合併 PR #9；BR06 摘要待核准） | `J/business/DuplicateQueries.java`、`J/support/RepairStatuses.java`、`J/ui/dialog/DuplicateRequestDialog.java`、`T/DuplicateQueriesTest.java` | 已完成 Boolean 查重與 6 狀態測試；BR06 匿名分組摘要維持未核准降級模式 |
+| [x] **P06** Complete Review, Modify and Cancel Flow | **C**；R: B（主要），D 核對串接 | `ru-AC08`（PR #2）＋ `ru-AC09`（PR #4）＋ `ru-UI`（PR #8） | `J/ui/screen/ReviewStepPanel.java`、`J/ui/dialog/{DuplicateRequestDialog,CancelConfirmationDialog}.java`、`J/ui/state/RequestDraft.java` | 已完成完整預覽與縮圖同步、返回重設同意與 Step 1–3 取消兩分支清除預覽 |
+| [x] **P07** Implement Final Validation and Request Creation | **D**；R: A（主要），B／C 核對規則 | `chore/shared-contracts`（PR #6） | `J/domain/{Student,MaintenanceRequest}.java`、`J/infrastructure/MemoryStore.java`、`J/application/{RequestFlow,SubmissionOutcome}.java`、`J/ui/RootPanel.java`、`T/SubmissionIntegrationTest.java` | 已完成最終重驗、唯一 ID／時間／`PENDING_REVIEW`、正式保存（`7→8`）、防連點與 SC15 重複同意刷新 |
+| [x] **P08** Implement Notifications and Administrator Notification Screen | **D**；R: A（主要），B／C 核對串接 | `chore/shared-contracts`（PR #6） | `J/domain/{MaintenanceRequest,Administrator}.java`、`J/application/RequestFlow.java`、`J/ui/screen/{NotificationListPanel,RequestTablePanel}.java`、`T/NotificationTest.java` | 已完成保存後全員通知（A001／A002 各 `0→1`）、去重、離線接收與實際結果回報 |
+| [x] **P09** Bind Submission Receipt to Saved Request | **E**；R: A 或 D | `feat/submission-receipt`（待推送合併） | `J/ui/screen/ReceiptStepPanel.java`、`T/ReceiptPendingViewTest.java` | 已完成真實回執顯示、空值防呆、個別管理員通知明細、G06 overload 與專屬測試 |
+| [x] **P10** Verify Pending Request List and Refresh | **E**；R: A 或 D | `feat/submission-receipt`（併同 `ReceiptPendingViewTest` 驗證） | `J/ui/screen/PendingRequestListPanel.java`、`T/ReceiptPendingViewTest.java` | 已驗證 D0 2 筆、正式新案後動態更新為 3 筆、反覆 Refresh 不重複累加 |
+| [ ] **P11** Integrate UC01 and Run Cross-role Regression | **D**；R: A（主要），B／C 核對各段，E 核對顯示 | 待 `feat/submission-receipt` 合併後執行最終交付驗證 | `J/ui/{RootPanel,RequestWizardPanel}.java`、`T/AllTests.java`、驗收紀錄（A 協助乾淨解壓驗證） | 補齊 SC01–SC20 人工實測紀錄表、A 於乾淨解壓 JDK 21 環境驗證 build／test／run 與最終交付 |
 
 ---
 
@@ -143,8 +143,8 @@
 - 不新增 `DRAFT`、`CANCELLED`、`VALIDATING`、`urgencyLevel` 或獨立 PendingList。
 - 不為展示額外實作完整審核、派工、Technician 工作台。
 
-## 測試演進與骨架基線
+## 測試演進與最新基線
 
-- 目前 `SkeletonTest` 明確斷言未完成的方法會拋 TODO。每完成一個方法，須同步把對應 guard 改成真正的正向、反向及副作用測試；其餘 TODO guard 保留。不要僅刪除測試讓功能假裝完成。
-- 骨架基線已於 Windows JDK 21 驗證通過（`ALL_TESTS_PASSED assertions=192`、`BOOT_OK users=4 equipment=6 requests=7`、`GUI_SMOKE_OK visible=true screens=9`；macOS／Linux 原生環境尚未驗證）。
-- 未來成功 D-N 提交後才應得到案件 `7→8`、待審核 `2→3`、A001／A002 通知各 `0→1`；本骨架目前仍是 `7、2、0、0`。
+- `SkeletonTest` 現僅保留尚未核准之 **BR06 匿名分組摘要**（`DuplicateQueries.getOpenRequestSummaries`、`MaintenanceRequest.getOpenRequestSummaries` 與 `RequestFlow.approvedSummaries`）的明確阻擋測試；其餘核心方法均已由正向、反向與副作用測試取代。
+- 最新自動化測試已於 Windows（`--release 21`）通過 9 組測試套件（`ContractTest`、`DemoDataTest`、`AuthEquipmentTest`、`SkeletonTest`、`DuplicateQueriesTest`、`SubmissionIntegrationTest`、`NotificationTest`、`ReceiptPendingViewTest`、`UiSmokeTest`）：`ALL_TESTS_PASSED assertions=520`、`BOOT_OK users=4 equipment=6 requests=7`（macOS／Linux 原生環境與乾淨解壓 JDK 21 驗證待 P11 補齊）。
+- 正式 D-N 提交後之預期差額（案件 `7→8`、待審核 `2→3`、A001／A002 通知各 `0→1`、四處 ID 一致）已於自動化測試驗證通過。
