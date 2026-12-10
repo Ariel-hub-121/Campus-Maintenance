@@ -24,7 +24,7 @@ public final class RequestFlow {
                 draft.contactInfo(), draft.photoPath(), draft.allowDuplicate());
     }
     public void cancel(Student student, RequestDraft draft) {
-        student.cancelDraft(); // Throws TODO until the real cancellation integration is implemented.
+        student.cancelDraft();
         draft.clear();
     }
     private MaintenanceRequest candidate(Student student, RequestDraft draft) {

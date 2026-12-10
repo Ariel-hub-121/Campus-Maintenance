@@ -7,6 +7,7 @@ import edu.campus.maintenance.ui.dialog.*;
 import edu.campus.maintenance.ui.screen.*;
 import edu.campus.maintenance.ui.state.RequestDraft;
 import java.awt.*;
+import java.util.function.Predicate;
 import javax.swing.*;
 
 public final class RootPanel extends JPanel {
@@ -27,9 +28,16 @@ public final class RootPanel extends JPanel {
     private final NotificationListPanel notifications;
     private final PendingRequestListPanel pending;
     private final RequestWizardPanel wizard;
+    private final Predicate<Component> confirmCancellation;
 
     public RootPanel() {
+        this(CancelConfirmationDialog::confirm);
+    }
+
+    /** Implementation supplement: supply a confirmation decision for headless UI tests. */
+    public RootPanel(Predicate<Component> confirmCancellation) {
         super(new BorderLayout());
+        this.confirmCancellation = confirmCancellation;
         JLabel banner = new JLabel("SKELETON — business validation / creation / delivery are TODO; preview is not submission.");
         banner.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         banner.setOpaque(true); banner.setBackground(new Color(255, 244, 206)); add(banner, BorderLayout.NORTH);
@@ -113,9 +121,14 @@ public final class RootPanel extends JPanel {
         } catch (FeatureNotImplementedException ex) { UiSupport.message(this, "Not Implemented", ex.getMessage()); }
     }
     private void cancel() {
-        if (!CancelConfirmationDialog.confirm(this)) return;
-        try { flow.cancel(student(), draft); navigate(Screen.STUDENT_DASHBOARD); }
-        catch (FeatureNotImplementedException ex) { UiSupport.message(this, "Not Implemented", ex.getMessage()); }
+        if (!confirmCancellation.test(this)) return;
+        Student student = student();
+        flow.cancel(student, draft);
+        submitted = null;
+        equipment.bind();
+        details.bind(student);
+        review.bind(student, draft);
+        navigate(Screen.STUDENT_DASHBOARD);
     }
     private Student student() {
         if (session.currentUser() instanceof Student student) return student;

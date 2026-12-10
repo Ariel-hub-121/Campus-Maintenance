@@ -1,7 +1,9 @@
 package edu.campus.maintenance.test;
 
 import edu.campus.maintenance.demo.DemoData;
+import edu.campus.maintenance.domain.Administrator;
 import edu.campus.maintenance.domain.Equipment;
+import edu.campus.maintenance.domain.MaintenanceRequest;
 import edu.campus.maintenance.infrastructure.MemoryStore;
 import edu.campus.maintenance.ui.*;
 import edu.campus.maintenance.ui.screen.*;
@@ -10,6 +12,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
@@ -56,6 +59,7 @@ final class UiSmokeTest {
             ImageIO.write(new BufferedImage(300, 100, BufferedImage.TYPE_INT_RGB), "png", replacement.toFile());
             SwingUtilities.invokeAndWait(() -> {
                 verifyBackPreservesDraft(photo.toString());
+                verifyCancellation(photo.toString());
                 verifyReviewPhoto(photo.toString(), replacement.toString());
             });
         } finally {
@@ -132,12 +136,75 @@ final class UiSmokeTest {
         Checks.check(root.currentScreen() == Screen.DETAILS && hasThumbnail(details),
                 "AC08 the photo preview renders after reopening Details");
     }
+    private static void verifyCancellation(String photoPath) {
+        DemoData.reset();
+        var store = MemoryStore.shared();
+        var equipment = store.equipment().getFirst();
+        var requests = store.requests();
+        var notificationsBefore = notifications(store);
+        var discard = new AtomicBoolean();
+        var root = new RootPanel(owner -> discard.get());
+        Checks.check(root.login("student01", "DemoS01!"), "AC09 student login");
+        var details = descendants(root).stream().filter(DetailsStepPanel.class::isInstance)
+                .map(DetailsStepPanel.class::cast).findFirst().orElseThrow();
+        var review = descendants(root).stream().filter(ReviewStepPanel.class::isInstance)
+                .map(ReviewStepPanel.class::cast).findFirst().orElseThrow();
+        var draft = root.draft();
+        for (Screen step : List.of(Screen.EQUIPMENT, Screen.DETAILS, Screen.REVIEW)) {
+            discard.set(false);
+            button(root, "Submit Maintenance Request").doClick();
+            Checks.check(draft.equipment() == null && draft.photoPath().isEmpty(), "AC09 new request starts clean");
+            draft.setEquipment(equipment);
+            draft.setDetails("OTHER", "AC09 draft description", "AC09 contact", photoPath);
+            draft.confirmCurrentDuplicate();
+            root.navigate(Screen.DETAILS);
+            root.navigate(Screen.REVIEW);
+            root.navigate(step);
+            var cancel = descendants(root).stream().filter(c -> c instanceof JButton b && b.getText().equals("Cancel"))
+                    .map(JButton.class::cast).filter(b -> belongsToStep(b, step)).findFirst().orElseThrow();
+            Checks.check(hasThumbnail(details), "AC09 photo preview is populated");
+
+            cancel.doClick();
+            Checks.check(root.currentScreen() == step, "AC09 Continue Editing stays on " + step);
+            Checks.check(draft.equipment() == equipment && draft.category().equals("OTHER")
+                    && draft.description().equals("AC09 draft description") && draft.contactInfo().equals("AC09 contact")
+                    && draft.photoPath().equals(photoPath) && draft.allowDuplicate() && hasThumbnail(details),
+                    "AC09 Continue Editing keeps all draft fields and preview");
+            Checks.check(store.requests().equals(requests), "AC09 Continue Editing preserves requests");
+            Checks.check(notifications(store).equals(notificationsBefore), "AC09 Continue Editing preserves notifications");
+
+            discard.set(true);
+            cancel.doClick();
+            Checks.check(root.currentScreen() == Screen.STUDENT_DASHBOARD, "AC09 discard returns to student dashboard");
+            Checks.check(draft.equipment() == null && draft.category().isEmpty() && draft.description().isEmpty()
+                    && draft.contactInfo().isEmpty() && draft.photoPath().isEmpty() && !draft.allowDuplicate(),
+                    "AC09 discard clears all draft fields");
+            Checks.check(!hasThumbnail(details) && thumbnail(review) == null
+                    && descendants(review).stream().filter(JTextArea.class::isInstance)
+                    .map(JTextArea.class::cast).noneMatch(area -> area.getText().contains("AC09 draft description")),
+                    "AC09 discard clears photo and review previews");
+            Checks.check(store.requests().equals(requests), "AC09 discard preserves requests");
+            Checks.check(notifications(store).equals(notificationsBefore), "AC09 discard preserves notifications");
+        }
+    }
+    private static boolean belongsToStep(JButton button, Screen step) {
+        return switch (step) {
+            case EQUIPMENT -> SwingUtilities.getAncestorOfClass(EquipmentStepPanel.class, button) != null;
+            case DETAILS -> SwingUtilities.getAncestorOfClass(DetailsStepPanel.class, button) != null;
+            case REVIEW -> SwingUtilities.getAncestorOfClass(ReviewStepPanel.class, button) != null;
+            default -> false;
+        };
+    }
     private static boolean hasThumbnail(DetailsStepPanel details) {
         return thumbnail(details) != null;
     }
     private static Icon thumbnail(Container panel) {
         return descendants(panel).stream().filter(c -> c instanceof JLabel label && label.getIcon() != null)
                 .map(c -> ((JLabel) c).getIcon()).findFirst().orElse(null);
+    }
+    private static List<List<MaintenanceRequest>> notifications(MemoryStore store) {
+        return store.users().stream().filter(Administrator.class::isInstance).map(Administrator.class::cast)
+                .map(Administrator::getNotifications).toList();
     }
     private static JButton button(Container root, String text) {
         return descendants(root).stream().filter(c -> c instanceof JButton b && b.getText().equals(text))

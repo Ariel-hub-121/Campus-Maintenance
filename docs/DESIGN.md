@@ -46,7 +46,7 @@
 | Duplicate Request Detection | `domain/MaintenanceRequest.java` | `Equipment` | `Boolean`；目前拋 TODO | `checkDuplicateRequest(Equipment):Boolean` static；adapter `checkDuplicate(Equipment):Boolean` | `MemoryStore.requests`、OPEN statuses | Next 與最終提交；TODO；不是檢查描述是否相同 |
 | Authorized Issue Summary | `domain/MaintenanceRequest.java`、`RequestFlow.java` | Equipment＋授權決策 | `List<Map<String,Object>>`；未核准阻擋 | `getOpenRequestSummaries(Equipment):List<Map<String,Object>>` static；adapter `approvedSummaries(Equipment)` | 與 duplicate 同篩選條件 | BR06 待核准；keys 僅 `issueCategory:String`／`repairStatus:String`／`count:Integer`；目前不傳 UI |
 | Review and Confirmation | `ui/screen/ReviewStepPanel.java`、`RequestFlow.java` | Student、RequestDraft | 預覽或正式提交結果 | `bind(Student,RequestDraft):void`；`confirm(Student,RequestDraft):MaintenanceRequest` | draft、domain submit | 只能 Confirm 呼叫 `submitRequest`；預覽不得建案；TODO |
-| Cancel Request | `domain/Student.java`、`RequestFlow.java` | 取消確認及 draft | 清除或保留 | `Student.cancelDraft():void`；adapter `cancel(Student,RequestDraft):void` | CancelConfirmationDialog | 未實作時拋 TODO 並保留；完成後清 UI 暫存且無案件／通知 |
+| Cancel Request | `domain/Student.java`、`RequestFlow.java`、`RootPanel.java` | 取消確認及 draft | 清除或保留 | `Student.cancelDraft():void`；adapter `cancel(Student,RequestDraft):void` | CancelConfirmationDialog | 繼續編輯維持原步驟；確認取消由 RequestFlow 清除 UI 草稿，RootPanel 清除預覽並返回學生首頁；案件與通知維持原樣 |
 | Request Creation | `Student.java`、`MaintenanceRequest.java` | Equipment、category、description、contactInfo、photoPath、allowDuplicate | 已保存 `MaintenanceRequest`；未來驗證失敗 null | `Student.submitRequest(Equipment,String,String,String,String,Boolean):MaintenanceRequest`；`createRequest():MaintenanceRequest` | 全部驗證、正式儲存契約 | S-3／S-4；目前 TODO；`MemoryStore` 正式 save API 尚待確認 |
 | Unique ID and Initial Status | `domain/MaintenanceRequest.java` | 正式建案時機 | `String` ID／`void` | `generateRequestId():String`；`initializeStatus():void` | 既有 ID 集合、`LocalDateTime` | 只在正式建案，不在 candidate constructor；TODO |
 | Administrator Notification | `MaintenanceRequest.java`、`Administrator.java` | 已保存 request | `void`、實際 notifies 關聯 | `notifyAdministrator():void`；`receiveNotification(MaintenanceRequest):void` | 全部 Administrator，先 save | S-4；各一次、不寄 Email；TODO；通知結果回執資料形式待確認 |
@@ -71,7 +71,7 @@ flowchart LR
     R --> T[Run SC01-SC20 and AC01-AC12]
 ```
 
-- `MemoryStore` 正式保存 API、通知結果資料與 draft disposal callback 尚未定義於原 UML，必須先提出具體共同契約。不要讓每位組員新增自己的集合／候選 DTO／Enum；所有正式查詢必須讀同一儲存來源。
+- `MemoryStore` 正式保存 API 與通知結果資料尚未定義於原 UML，必須先提出具體共同契約。不要讓每位組員新增自己的集合／候選 DTO／Enum；所有正式查詢必須讀同一儲存來源。
 - 核准摘要前，Boolean duplicate 可繼續開發；summary UI 不得成為主流程阻塞點。任何未完成 API 均須明確失敗，不得回傳假成功。
 
 ---

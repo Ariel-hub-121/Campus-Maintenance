@@ -21,8 +21,6 @@ public final class Student extends User {
         throw new FeatureNotImplementedException("Student.submitRequest");
     }
 
-    public void cancelDraft() {
-        // TODO E1: agree the UI-draft disposal callback with RequestFlow; do not save a request.
-        throw new FeatureNotImplementedException("Student.cancelDraft");
-    }
+    /** Cancelling leaves the student account intact. RequestFlow clears the session's UI draft. */
+    public void cancelDraft() { }
 }

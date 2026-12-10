@@ -42,14 +42,11 @@ final class SkeletonTest {
             () -> MaintenanceRequest.checkDuplicateRequest(draft.equipment()),
             () -> MaintenanceRequest.getOpenRequestSummaries(draft.equipment()), candidate::createRequest,
             candidate::generateRequestId, candidate::initializeStatus, candidate::notifyAdministrator,
-            () -> student.submitRequest(draft.equipment(), "OTHER", "description", "", "", false),
-            student::cancelDraft
+            () -> student.submitRequest(draft.equipment(), "OTHER", "description", "", "", false)
         };
         for (Runnable todo : todos) Checks.throwsType(FeatureNotImplementedException.class, todo, "TODO must fail explicitly");
         RequestFlow flow = new RequestFlow();
         Checks.throwsType(IllegalStateException.class, () -> flow.approvedSummaries(draft.equipment()), "summary authorization default closed");
-        Checks.throwsType(FeatureNotImplementedException.class, () -> flow.cancel(student, draft), "unimplemented cancellation does not pretend success");
-        Checks.check(draft.equipment() != null, "failed cancellation retains draft");
         for (User user : store.users()) if (user instanceof Administrator admin) {
             Checks.check(admin.viewPendingRequests().stream().map(MaintenanceRequest::getRequestId).collect(Collectors.toSet())
                     .equals(Set.of("MR-DEMO-001", "MR-DEMO-007")), "pending dynamically filtered");
