@@ -4,6 +4,7 @@ public final class AllTests {
     private AllTests() { }
     public static void main(String[] args) throws Exception {
         ContractTest.run(); System.out.println("PASS Model signatures / visibility / inheritance");
+        DetailsRulesTest.run();System.out.println("PASS Step 2 required fields and photo validation");
         DemoDataTest.run(); System.out.println("PASS D0 baseline / shared references / reset behavior");
         AuthEquipmentTest.run(); System.out.println("PASS Login / role routing / equipment selection");
         SkeletonTest.run(); System.out.println("PASS Fixtures / sessions / drafts / BR06 authorization boundaries");
