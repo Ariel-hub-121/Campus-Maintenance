@@ -1,6 +1,6 @@
 # AI 使用紀錄草稿
 
-本 Repository 的初始 Java 程式、Swing 畫面骨架、開發文件及骨架測試由 AI 協助產生。組員必須閱讀、理解、修改及驗證後再採用，不能宣稱全部由組員獨立撰寫。
+本 Repository 的初始 Java 骨架、後續功能實作、Swing 畫面樣式美化、自動化測試補強與開發文件同步皆有 AI 協助產生或潤飾。組員均須閱讀、理解、修改及實際驗證後再採用，不能宣稱全部由組員獨立撰寫。
 
 依提供的期末專題說明，AI 輔助範圍為畫面設計與程式撰寫；系統分析內容須由組員自行創建。本次沒有生成新的 Use Case Diagram、Activity Diagram、UCD、CRC、Class Diagram、Instance Sequence Diagram 或 State-Chart 供冒稱原創。程式中的需求 ID／方法名稱是對既有輸入規格的參照，不能替代組員的分析工作。
 

@@ -14,12 +14,12 @@
 | --- | --- | --- |
 | `app` | 啟動與可執行程式入口（`Main.java`） | 不在 `Main` 寫業務邏輯 |
 | `domain` | 五個核心類別（`User`、`Student`、`Administrator`、`Equipment`、`MaintenanceRequest`）與既定 API | 不新增 Domain Controller／Form／Notification／Enum |
-| `application` | `SessionContext`、`RequestFlow`（UI 到 Domain 的 adapter） | 新介面是共同契約提案；不取代 UML 原方法 |
+| `application` | `SessionContext`、`RequestFlow`、`SubmissionOutcome`（UI 到 Domain 的 adapter 與結果封裝） | 實作層介面；不取代 UML 原方法或新增 Domain Class |
 | `infrastructure` | 單一記憶體儲存（`MemoryStore`） | 所有查詢必須共用，無獨立 PendingList |
 | `demo` | 唯一 D0 測試資料（`DemoData`） | 不在各畫面重新建帳號／設備／案件集合 |
 | `business` | 實作層規則／查詢 helper（如 `DuplicateQueries`；`DetailsRules` 目前位於 `support`） | 僅供 Domain 方法委派，不新增 Domain Class |
 | `support` | 字串常數（`IssueCategories`、`RepairStatuses`）、`DetailsRules` 與 `FeatureNotImplementedException` | 不新增核心領域類別或改變既有資料型別 |
-| `ui`、`ui/screen`、`ui/dialog`、`ui/state` | Swing 畫面、對話框與 `RequestDraft` 草稿 | 不持有正式案件的新增狀態，不預先建案 |
+| `ui`、`ui/screen`、`ui/dialog`、`ui/state` | Swing 畫面、視覺樣式（`CampusStyle`／`RequestStepAppearance`／`PhotoPreviewLabel`）、對話框與 `RequestDraft` 草稿 | 不持有正式案件的新增狀態，不預先建案 |
 | `src/test` | 無第三方依賴的契約與骨架測試 | 完成業務後以真正需求測試替換對應 TODO guard |
 | `scripts` | 跨平台 build／test／run 腳本 | 路徑相對於專案，`JAVA_HOME` 可由個人環境提供 |
 
@@ -28,7 +28,7 @@
 - `RootPanel` 持有同一個 `SessionContext`、`RequestDraft`、`RequestFlow`。
 - `RequestWizardPanel` 以 `CardLayout` 切換四步驟，跨畫面資料保存於 UI `RequestDraft`；Detail 欄位在 Back／Next／Preview 時同步回同一草稿。
 - 登入物件提供姓名、學號、預設電話；當次聯絡方式修改不回寫帳號。
-- **UI Preview** 僅供檢查版面與導航，不呼叫正式建案，也不代表驗證通過；`Receipt` 未取得真實保存案件時顯示 `NOT SUBMITTED`。
+- 步驟導覽與預覽切換不呼叫正式建案，也不代表驗證通過；`Receipt` 未取得真實保存案件時維持顯示 `NOT SUBMITTED`。
 
 ---
 
@@ -44,15 +44,15 @@
 | Draft Storage | `ui/state/RequestDraft.java` | 當次欄位與 Student | 同一份 UI 草稿，無正式 ID／狀態 | `begin(Student):void`、`setEquipment(Equipment):void`、`setDetails(String,String,String,String):void`、`clear():void` | UI session | RootPanel 共用實例；Back／Preview 保留；修改重設 consent |
 | Required Fields Validation | `domain/MaintenanceRequest.java`、`support/DetailsRules.java`、`application/RequestFlow.java` | 候選資料 | `Boolean` | `validateRequiredFields():Boolean`（委派 `DetailsRules.validateRequiredFields` 並核對 `MemoryStore` 固定設備清單）；adapter `validateDetails(Student,RequestDraft):Boolean` | valid Equipment、固定分類 | Details → Next；最終確認也須重驗 |
 | Photo Validation | `domain/MaintenanceRequest.java`、`support/DetailsRules.java` | `photoPath:String`（空可選） | `Boolean` | `validatePhoto(String):Boolean` static（委派 `DetailsRules.validatePhoto`）；adapter 同名 | 檔案可讀、JPEG／PNG 解碼 | DetailsStepPanel Choose Photo 與最終重驗 |
-| Duplicate Request Detection | `domain/MaintenanceRequest.java`、`business/DuplicateQueries.java` | `Equipment` | `Boolean`；目前由 `DuplicateQueries` 拋 TODO | `checkDuplicateRequest(Equipment):Boolean` static（委派 `DuplicateQueries.hasOpenRequest`）；adapter `checkDuplicate(Equipment):Boolean` | `MemoryStore.requests`、OPEN statuses | Next 與最終提交；待 Member C 實作 P05 |
-| Authorized Issue Summary | `domain/MaintenanceRequest.java`、`business/DuplicateQueries.java`、`RequestFlow.java` | Equipment＋授權決策 | `List<Map<String,Object>>`；未核准阻擋 | `getOpenRequestSummaries(Equipment):List<Map<String,Object>>` static（委派 `DuplicateQueries.getOpenRequestSummaries`）；adapter `approvedSummaries(Equipment)` | 與 duplicate 同篩選條件 | BR06 待核准；keys 僅 `issueCategory:String`／`repairStatus:String`／`count:Integer`；待 Member C 實作 P05 |
-| Review and Confirmation | `ui/screen/ReviewStepPanel.java`、`RequestFlow.java`、`application/SubmissionOutcome.java` | Student、RequestDraft | 預覽或 `SubmissionOutcome` | `bind(Student,RequestDraft):void`；`confirm(Student,RequestDraft):MaintenanceRequest`；`submit(Student,RequestDraft):SubmissionOutcome` | draft、domain submit | 只能 Confirm 呼叫 `submitRequest`；預覽不得建案；完整提交待 C 完成 P05 查重後通關 |
+| Duplicate Request Detection | `domain/MaintenanceRequest.java`、`business/DuplicateQueries.java` | `Equipment` | `Boolean` | `checkDuplicateRequest(Equipment):Boolean` static（委派 `DuplicateQueries.hasOpenRequest`）；adapter `checkDuplicate(Equipment):Boolean` | `MemoryStore.requests`、OPEN statuses | Next 與最終提交；已實作（同 `equipmentId` 且四種未結案命中，排除 `COMPLETED`／`REJECTED`） |
+| Authorized Issue Summary | `domain/MaintenanceRequest.java`、`business/DuplicateQueries.java`、`RequestFlow.java` | Equipment＋授權決策 | `List<Map<String,Object>>`；未核准阻擋 | `getOpenRequestSummaries(Equipment):List<Map<String,Object>>` static（委派 `DuplicateQueries.getOpenRequestSummaries`）；adapter `approvedSummaries(Equipment)` | 與 duplicate 同篩選條件 | BR06 待小組核准；目前維持 TODO／預設阻擋，UI 採 Boolean 降級提醒 |
+| Review and Confirmation | `ui/screen/ReviewStepPanel.java`、`RequestFlow.java`、`application/SubmissionOutcome.java`、`ui/RootPanel.java` | Student、RequestDraft | 預覽或 `SubmissionOutcome` | `bind(Student,RequestDraft):void`；`confirm(Student,RequestDraft):MaintenanceRequest`；`submit(Student,RequestDraft):SubmissionOutcome` | draft、domain submit | 只能 Confirm 呼叫 `submitRequest`；預覽不得建案；未確認重複按 `Submit Anyway` 刷新 Review 再次確認（SC15／BR07） |
 | Cancel Request | `domain/Student.java`、`RequestFlow.java`、`RootPanel.java` | 取消確認及 draft | 清除或保留 | `Student.cancelDraft():void`；adapter `cancel(Student,RequestDraft):void` | CancelConfirmationDialog | 繼續編輯維持原步驟；確認取消由 `RequestFlow` 清除 UI 草稿，`RootPanel` 清除預覽並返回學生首頁；案件與通知維持原樣 |
-| Request Creation | `Student.java`、`MaintenanceRequest.java`、`MemoryStore.java` | Equipment、category、description、contactInfo、photoPath、allowDuplicate | 已保存 `MaintenanceRequest`（驗證失敗回 `null`） | `Student.submitRequest(Equipment,String,String,String,String,Boolean):MaintenanceRequest`；`createRequest():MaintenanceRequest`；`MemoryStore.saveNew(MaintenanceRequest):void` | 全部驗證、正式儲存契約（G03） | S-3／S-4；失敗零持久化與零通知；查重完成前 `submitRequest` 於查重處拋 TODO |
-| Unique ID and Initial Status | `domain/MaintenanceRequest.java`、`MemoryStore.java` | 正式建案時機 | `String` ID／`void` | `generateRequestId():String`；`initializeStatus():void` | 共用 `MemoryStore` 既有 ID 集合、`LocalDateTime` | 只在正式建案，不在 candidate constructor |
+| Request Creation | `Student.java`、`MaintenanceRequest.java`、`MemoryStore.java` | Equipment、category、description、contactInfo、photoPath、allowDuplicate | 已保存 `MaintenanceRequest`（驗證失敗回 `null`） | `Student.submitRequest(Equipment,String,String,String,String,Boolean):MaintenanceRequest`；`createRequest():MaintenanceRequest`；`MemoryStore.saveNew(MaintenanceRequest):void` | 全部驗證、正式儲存契約（G03） | S-3／S-4；已實作並接通完整驗證、防重複提交與失敗零副作用 |
+| Unique ID and Initial Status | `domain/MaintenanceRequest.java`、`MemoryStore.java` | 正式建案時機 | `String` ID／`void` | `generateRequestId():String`；`initializeStatus():void` | 共用 `MemoryStore` 既有 ID 集合、`LocalDateTime` | 只在正式建案，不在 candidate constructor；已實作 |
 | Administrator Notification | `MaintenanceRequest.java`、`Administrator.java`、`SubmissionOutcome.java` | 已保存 request | `void`、實際 notifies 關聯與 `Map<String,Boolean>` 結果 | `notifyAdministrator():void`；`receiveNotification(MaintenanceRequest):void` | 全部 Administrator，先 save 再通知 | S-4；各一次、不寄 Email；實際接收結果由 `SubmissionOutcome.notificationResults()` 傳遞給回執（G06） |
-| Notification List | `domain/Administrator.java`、`ui/screen/NotificationListPanel.java` | 已登入 Administrator | 該人 `List<MaintenanceRequest>` | `getNotifications():List<MaintenanceRequest>` | 個人 notifies 集合 | `NotificationListPanel.bind`；D0 為 0，新案建案後自動呈現 |
-| Submission Receipt | `ui/screen/ReceiptStepPanel.java` | 已保存 request 或 null | 真實資訊或 NOT SUBMITTED | `bind(MaintenanceRequest):void`；提案 overload `bind(MaintenanceRequest,Map<String,Boolean>):void`（G06） | 真正保存與通知結果 | 建案並核對正式集合後才設定 `submitted`；通知結果欄位綁定待 Member E 完成 P09 |
+| Notification List | `domain/Administrator.java`、`ui/screen/NotificationListPanel.java` | 已登入 Administrator | 該人 `List<MaintenanceRequest>` | `getNotifications():List<MaintenanceRequest>` | 個人 notifies 集合 | `NotificationListPanel.bind`；D0 為 0，新案建案後自動呈現且 Refresh 不重複 |
+| Submission Receipt | `ui/screen/ReceiptStepPanel.java`、`ui/RootPanel.java` | 已保存 request 與通知結果（或 null） | 真實資訊或 `NOT SUBMITTED` | `bind(MaintenanceRequest):void`；`bind(MaintenanceRequest,Map<String,Boolean>):void`（G06） | 真正保存與通知結果 | 已實作並於 `RootPanel` 接通；含空值防呆與個別管理員接收明細 |
 | Pending Request Query | `domain/Administrator.java` | 目前正式集合 | `PENDING_REVIEW` 的 `List<MaintenanceRequest>` | `viewPendingRequests():List<MaintenanceRequest>` | `MemoryStore.requests` | `PendingRequestListPanel`；已接最小 UC03，無獨立 pending list |
 
 ### 實作層共同契約（P00／G01–G06）
@@ -62,11 +62,11 @@
 | 契約 ID | Owner | 契約定義與責任邊界 |
 | --- | --- | --- |
 | **G01** | B／D | `DetailsRules.validateRequiredFields(Equipment, String, String)` 與 `validatePhoto(String)`（現位於 `support/DetailsRules.java`）；`MaintenanceRequest` 同名方法委派之並核對 `MemoryStore` 固定設備清單。 |
-| **G02** | C／D | `business/DuplicateQueries.hasOpenRequest(Equipment): Boolean` 與 `getOpenRequestSummaries(Equipment): List<Map<String, Object>>`；已提供可編譯 TODO stub，`MaintenanceRequest` 委派之，待 C 實作 P05。 |
-| **G03** | D | `MemoryStore.saveNew(MaintenanceRequest): void`（`synchronized`）；驗證正式 ID／時間／`PENDING_REVIEW` 狀態、防重複 ID 與重複物件，僅負責保存、不發通知；並提供 `containsRequest` 與 `allocateRequestId`。 |
-| **G04** | C／D | 保留 `Student.cancelDraft(): void` 與 `RequestFlow.cancel(Student, RequestDraft): void`；`Student` 不持有 Swing 元件，由 `RequestFlow.cancel` 依序呼叫 `student.cancelDraft()` 與 `draft.clear()`。 |
-| **G05** | D／B／C | 新增 `application/SubmissionOutcome.java`（實作層 DTO）與 `RequestFlow.submit(Student, RequestDraft): SubmissionOutcome`，在不改 Domain 簽章也不重複提交的前提下區分 `CREATED`、`MISSING_REQUIRED_FIELDS`、`INVALID_PHOTO`、`UNCONFIRMED_DUPLICATE`、`REJECTED`。 |
-| **G06** | D／E | 保留 `ReceiptStepPanel.bind(MaintenanceRequest)`；`SubmissionOutcome.notificationResults()` 提供依實際管理員 `getNotifications()` 核對出的 `Map<String, Boolean>`，供 Member E 於 P09 串接提案 overload `bind(MaintenanceRequest, Map<String, Boolean>)`。 |
+| **G02** | C／D | `business/DuplicateQueries.hasOpenRequest(Equipment): Boolean` 已實作並由 `MaintenanceRequest` 委派；`getOpenRequestSummaries(Equipment): List<Map<String, Object>>` 依 BR06 授權待確認維持 TODO。 |
+| **G03** | D | `MemoryStore.saveNew(MaintenanceRequest): void`（`synchronized`）已實作；驗證正式 ID／時間／`PENDING_REVIEW` 狀態、防重複 ID 與重複物件，僅負責保存、不發通知；並提供 `containsRequest` 與 `allocateRequestId`。 |
+| **G04** | C／D | 已定案並完成：`Student.cancelDraft(): void` 不持有 Swing 元件，由 `RequestFlow.cancel` 呼叫 `student.cancelDraft()` 與 `draft.clear()`，`RootPanel` 清除畫面預覽並返回首頁。 |
+| **G05** | D／B／C | 已實作 `application/SubmissionOutcome.java` 與 `RequestFlow.submit(Student, RequestDraft): SubmissionOutcome`，在不改 Domain 簽章也不重複提交的前提下區分 `CREATED`、`MISSING_REQUIRED_FIELDS`、`INVALID_PHOTO`、`UNCONFIRMED_DUPLICATE`、`REJECTED`。 |
+| **G06** | D／E | 已實作並接通：保留 `ReceiptStepPanel.bind(MaintenanceRequest)` 並提供 overload `bind(MaintenanceRequest, Map<String, Boolean>)`，由 `RootPanel` 傳入 `SubmissionOutcome.notificationResults()` 顯示個別管理員實際接收結果。 |
 
 ### 開發順序與整合邊界
 
@@ -85,7 +85,7 @@ flowchart LR
     R --> T[Run SC01-SC20 and AC01-AC12]
 ```
 
-- `MemoryStore` 正式保存 API 與通知結果資料尚未定義於原 UML，必須先提出具體共同契約。不要讓每位組員新增自己的集合／候選 DTO／Enum；所有正式查詢必須讀同一儲存來源。
+- `MemoryStore.saveNew`、通知結果傳遞（G06）與取消協作（G04）皆已定案並實作於實作層，維持五個 Domain Classes 不變；所有正式查詢均讀同一 `MemoryStore.shared()`。
 - 核准摘要前，Boolean duplicate 可繼續開發；summary UI 不得成為主流程阻塞點。任何未完成 API 均須明確失敗，不得回傳假成功。
 
 ---

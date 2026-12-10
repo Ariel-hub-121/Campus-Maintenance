@@ -1,41 +1,42 @@
 # Campus Maintenance System
 
-校園維修申請與進度管理系統的 Java Swing **開發骨架**，Repository Name：`campus-maintenance-system`。
+校園維修申請與進度管理系統的 Java Swing 桌面應用程式，Repository Name：`Campus-Maintenance`。
 
-以 `UC01 Submit Maintenance Request` 為核心，提供五人協作所需的 Domain Model、畫面框架、共用 D0 測試資料與可編譯介面。目前尚未完成報修業務邏輯，不能作為期末完成品提交。
+以 `UC01 Submit Maintenance Request` 為核心，並支援 `UC07` Demo 登入與 `UC03` 管理員待審核案件查詢。五個核心 Domain Classes、共用記憶體儲存與 D0 測試資料均已串接完成，提供完整的四步驟報修精靈、驗證、查重提醒、正式建案、全員管理員站內通知與申請回執。
 
 ## Project Introduction and System Features
 
-| 模組 | 本版 Development Status |
+| 模組 | 目前實作狀態 |
 | --- | --- |
-| Demo Login and Role Identification | 已接最小 Demo 驗證與 Student／Administrator 分流，非正式帳號系統 |
-| Equipment Query | 已接固定三教室篩選與四項設備詳情 |
-| Student Information Auto-fill | 姓名／學號唯讀，當次聯絡方式可改／清空，不回寫帳號 |
-| Four-step Wizard | CardLayout、Back 與明確標為 UI Preview 的四畫面切換可用 |
-| Request Details Form | 基本元件及 UI 暫存已接，完整驗證待實作 |
-| Photo Validation and Preview | 選檔及預覽元件已備妥；驗證 TODO，未通過前不顯示合法預覽 |
-| Required Fields / Duplicate / Summary | Domain API 保留；TODO 明確拋出例外，不回假 true／false／空摘要 |
-| Review and Confirmation | 草稿可讀預覽；最終提交 TODO，不建案 |
-| Cancel Request | 繼續編輯會留在原步驟並保留資料；確認取消會清除草稿與預覽、回學生首頁，案件與通知維持原樣 |
-| Request Creation / Unique ID / Initial Status / Notification | TODO；不可顯示建案成功或假通知 |
-| Submission Receipt | 無已保存案件時顯示 `NOT SUBMITTED`，僅供版面預覽 |
-| Administrator Notifications | 已接本管理員實際集合讀取；D0 為 0，接收通知邏輯 TODO |
-| Pending Request List | 已接 `PENDING_REVIEW` 動態查詢；D0 正確顯示 2 筆 |
+| Demo Login and Role Identification | 已完成：最小 Demo 帳密驗證（支援去空白與 Enter 登入）及 Student／Administrator 分流與權限防護 |
+| Equipment Query | 已完成：固定三教室（A101／A102／B201）篩選、六項設備詳情顯示、切換地點清除舊選擇與未選阻擋 |
+| Student Information Auto-fill | 已完成：姓名／學號唯讀自動帶入，當次聯絡方式預設為帳號電話且可改／清空，不回寫帳號 |
+| Four-step Wizard | 已完成：統一視覺風格的 CardLayout 四步驟流程，Back／Edit 保留草稿並重設重複同意 |
+| Request Details Form & Required Validation | 已完成：`DetailsRules`＋固定設備清單驗證（有效設備、固定六分類、非空白描述）；失敗阻擋並保留輸入 |
+| Photo Validation and Preview | 已完成：選填 `.jpg`／`.jpeg`／`.png`（不分大小寫）可讀與真實解碼驗證，Step 2／Step 3 同步等比縮圖預覽 |
+| Duplicate Request Detection | 已完成：依同 `equipmentId` 與四種未結案狀態（`PENDING_REVIEW`／`APPROVED`／`PENDING`／`IN_PROGRESS`）偵測，排除已結案 |
+| Authorized Issue Summary (BR06) | 依規格採未核准降級模式：`DuplicateQueries.getOpenRequestSummaries` 維持明確 TODO、`RequestFlow.approvedSummaries` 預設阻擋，僅顯示有／無未結案提醒 |
+| Review and Confirmation | 已完成：完整草稿與照片預覽、最終重驗（必填／照片／未確認重複）、防連點提交與失敗零副作用 |
+| Cancel Request | 已完成：Step 1–3 取消確認視窗；繼續編輯留原步驟保留資料，確認取消清空草稿與畫面預覽並回首頁，零案件／零通知 |
+| Request Creation / Unique ID / Initial Status | 已完成：正式建案產生唯一編號、記錄 `LocalDateTime`、初始化為 `PENDING_REVIEW` 並寫入共用 `MemoryStore` |
+| Administrator Notifications | 已完成：正式保存後向全部管理員（A001／A002，不論是否登入）各送一次站內通知並防重複 |
+| Submission Receipt | 已完成：顯示已保存案件編號、時間、設備、地點、狀態及各管理員實際通知結果；未建案維持 `NOT SUBMITTED` |
+| Pending Request List | 已完成：依 `PENDING_REVIEW` 動態查詢；D0 顯示 2 筆，成功建立新案後動態更新為 3 筆，支援 `Refresh` |
 
-沒有完整審核、派工、維修人員工作台或 UC02 個人案件查詢。沒有 Email、外部 API、雲端服務、資料庫。
+沒有完整審核、派工、維修人員工作台或 UC02 個人案件查詢。沒有 Email、外部 API、雲端服務或資料庫；關閉程式即重設記憶體資料。
 
 ## Technology Stack
 
 - JDK 21（編譯固定 `--release 21`）。
 - Java Swing、CardLayout、Java 標準函式庫。
-- ArrayList 及唯讀集合快照，共用 `MemoryStore`；結束程式即失去執行中資料。
+- `ArrayList` 及唯讀集合快照，共用 `MemoryStore`；結束程式即失去執行中資料。
 - 原規格 `issueCategory`、`repairStatus` 維持 **String**，固定值放在 constants utility；沒有 `IssueCategory`／`RepairStatus` Enum。
-- 不使用 Maven／Gradle，避免初始依賴下載；腳本直接執行 `javac`、`jar`、`java`。
+- 不使用 Maven／Gradle，避免外部依賴下載；腳本直接執行 `javac`、`jar`、`java`。
 
 ## Project Structure
 
 ```text
-campus-maintenance-system/
+Campus-Maintenance/
 ├── .github/pull_request_template.md
 ├── .editorconfig
 ├── .gitattributes
@@ -54,32 +55,34 @@ campus-maintenance-system/
 │   └── run.sh
 ├── src/main/java/edu/campus/maintenance/
 │   ├── app/Main.java
-│   ├── application/{SessionContext,RequestFlow}.java
+│   ├── application/{SessionContext,RequestFlow,SubmissionOutcome}.java
+│   ├── business/DuplicateQueries.java
 │   ├── domain/{User,Student,Administrator,Equipment,MaintenanceRequest}.java
 │   ├── infrastructure/MemoryStore.java
 │   ├── demo/DemoData.java
-│   ├── support/{FeatureNotImplementedException,IssueCategories,RepairStatuses}.java
+│   ├── support/{DetailsRules,FeatureNotImplementedException,IssueCategories,RepairStatuses}.java
 │   └── ui/
-│       ├── {MainFrame,RootPanel,RequestWizardPanel,Screen,UiSupport}.java
+│       ├── {CampusStyle,MainFrame,RootPanel,RequestWizardPanel,Screen,UiSupport}.java
 │       ├── state/RequestDraft.java
 │       ├── dialog/{RequiredFieldsDialog,InvalidPhotoDialog,DuplicateRequestDialog,CancelConfirmationDialog}.java
 │       └── screen/{LoginPanel,StudentDashboardPanel,EquipmentStepPanel,DetailsStepPanel,
-│           ReviewStepPanel,ReceiptStepPanel,AdministratorDashboardPanel,RequestTablePanel,
-│           NotificationListPanel,PendingRequestListPanel}.java
+│           PhotoPreviewLabel,RequestStepAppearance,ReviewStepPanel,ReceiptStepPanel,
+│           AdministratorDashboardPanel,RequestTablePanel,NotificationListPanel,PendingRequestListPanel}.java
 └── src/test/java/edu/campus/maintenance/test/
-    └── {AllTests,Checks,ContractTest,SkeletonTest,UiSmokeTest}.java
+    └── {AllTests,AuthEquipmentTest,Checks,ContractTest,DemoDataTest,DuplicateQueriesTest,
+        NotificationTest,ReceiptPendingViewTest,SkeletonTest,SubmissionIntegrationTest,UiSmokeTest}.java
 ```
 
 大括號是精簡列示；完整套件責任與介面規格見 [DESIGN](docs/DESIGN.md)。編譯產生的 `build/` 不納入 Git／交付 ZIP。
 
 ## Prerequisites and Installation
 
-安裝 JDK 21（需有 `java`、`javac`、`jar`）及 Git。任一 JDK 21 發行版皆可；不需 IDE 或額外函式庫。先解壓縮本專案，再進入含 README 的資料夾。
+安裝 JDK 21（需有 `java`、`javac`、`jar`）及 Git。任一 JDK 21 發行版皆可；不需 IDE 或額外函式庫。Clone 或解壓縮本專案後，進入含 `README.md` 的專案根目錄（例如 `Campus-Maintenance`）。
 
 ### Windows PowerShell
 
 ```powershell
-cd campus-maintenance-system
+cd Campus-Maintenance
 java -version
 javac -version
 git --version
@@ -93,7 +96,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run.ps1
 ### macOS / Linux
 
 ```bash
-cd campus-maintenance-system
+cd Campus-Maintenance
 java -version
 javac -version
 git --version
@@ -116,7 +119,7 @@ javac --release 21 -encoding UTF-8 -d build/classes $sources
 java -cp build/classes edu.campus.maintenance.app.Main
 ```
 
-macOS：
+macOS / Linux：
 
 ```bash
 mkdir -p build/classes
@@ -135,11 +138,11 @@ java -jar build/campus-maintenance-system.jar --smoke-ui
 
 - `--check` 不開視窗，應顯示 `BOOT_OK users=4 equipment=6 requests=7`。
 - `--smoke-ui` 在有桌面的環境啟動視窗、切換 9 個畫面並自動關閉；可加第二個參數指定預覽 PNG 輸出位置。無 GUI 時回傳非零結束碼。
-- Student 登入後開申請，可正常選設備及前往 Details。
-- `Validate and Next` 目前會顯示明確 TODO，並保留草稿；若要看 Review／Receipt 版面，使用上方 **UI Preview only** 按鈕。它不表示驗證通過，也不產生案件。
-- Receipt 預覽顯示 `NOT SUBMITTED`。`Confirm Submission (TODO)` 不會建立案件。
-- Administrator 登入後可查實際通知（D0 為零）與兩筆待審核種子案件。
-- 切換角色須 Log Out；學生不可透過程式導航取得管理員畫面。
+- **Student 流程**：登入後點 `Submit Maintenance Request` → Step 1 選擇地點與設備 → Step 2 填寫問題分類、描述與選填照片（自動驗證格式與解碼並顯示縮圖）→ 點 `Validate and Next` 執行必填、照片與重複案件檢查 → Step 3 核對完整內容與照片預覽 → 點 `Confirm Submission` 執行最終重驗、正式建案與通知全體管理員 → Step 4 顯示真實案件編號、時間、設備、地點、狀態及個別管理員通知結果。
+- 若在 Step 3 遇到尚未確認的重複案件並點選 `Submit Anyway`，系統會記錄同意並刷新 Step 3 畫面，待學生再次點選 `Confirm Submission` 後正式建案（BR07／SC15）。
+- 建案前任一步驟點 `Cancel` 皆可選擇「繼續編輯（留原頁保留資料）」或「確認取消（清空草稿與預覽回首頁，零案件／零通知）」。
+- **Administrator 流程**：登入後可查實際站內通知（D0 為 0 筆，新案建立後 A001／A002 各增為 1 筆）與待審核案件清單（D0 為 2 筆，新案建立後動態更新為 3 筆），並可透過 `Refresh` 重新載入。
+- 切換角色須先 `Log Out`；學生不可進入管理員畫面，管理員不可進入學生報修草稿。
 
 ## Demo Accounts and D0 Data
 
@@ -156,31 +159,18 @@ java -jar build/campus-maintenance-system.jar --smoke-ui
 
 ## Team Collaboration Rules
 
-1. 先共同確認 [System Design & Module Interfaces](docs/DESIGN.md) 與 [TODO / 分工清單](docs/TODO.md)；新增 application／UI 介面是實作層提案，不是新增 Domain Model。
-2. 每個 Java 檔同時只有一個 owner；其他人提出 Issue／PR 建議，不同時改 `MaintenanceRequest.java`、`RootPanel.java`。
-3. Domain 契約改動必須先確認、更新文件、取得相依模組同意。維持五個 Domain Classes，不新增 Controller／Form／Notification 領域類別。
-4. `allowDuplicate`、照片規則、摘要 Map 與 getter 是本輪修訂提案；匿名摘要授權未核准時只允許 Boolean 提醒。
-5. core 方法未完成必須拋出 `FeatureNotImplementedException`；不得用固定成功、假案件編號、硬編碼通知或假空摘要掩蓋。
-6. 每個模組自行測試；整合者負責核心流程回歸。Member E 可只補操作說明／截圖，不承擔核心介面或最終整合。
+1. 介面規格與分工見 [System Design & Module Interfaces](docs/DESIGN.md) 與 [TODO / 五人分工清單](docs/TODO.md)；實作層 helper 與 DTO 皆不屬於 Domain Model。
+2. 維持五個 Domain Classes（`User`、`Student`、`Administrator`、`Equipment`、`MaintenanceRequest`），不新增 Controller／Form／Notification 領域類別或 Enum。
+3. 未核准的功能（如 BR06 匿名分組摘要）維持明確阻擋或降級行為，不得以假成功掩蓋。
 
-### Branch Naming Convention
+### Branch & Commit Convention
 
-`feat/demo-auth`、`feat/equipment-query`、`feat/request-validation`、`feat/duplicate-check`、`feat/request-creation`、`feat/admin-notifications`、`docs/installation-guide`、`fix/wizard-draft`。
-
-### Commit Message Convention
-
-使用 `feat:`、`fix:`、`test:`、`docs:`、`refactor:`、`chore:`，例如 `feat: validate optional JPEG and PNG photos`。一個 commit 解決一件事，請勿把未完成方法改成假成功以通過測試。
-
-### Pull Request Workflow and Merge Rules
-
-先同步 main → 建立分支 → 小範圍 commit → 執行 build/test → Push 自己分支 → GitHub 開 PR 到 main → 至少一位其他組員 review → owner 解決衝突 → 再測試 → Merge。避免直接在 main 開發；不 force-push main，不把衝突處理交給 Member E。
-
-可在 GitHub 手動設定 main 分支保護與 review 要求；本交付未替你建立遠端或修改設定，也沒有建立 CI。
-
-待建立的 Issues 與五人分工見 [TODO](docs/TODO.md)。
+- 分支命名：`chore/shared-contracts`、`feat/login-equipment`、`test/demo-data-bootstrap`、`feat/details-validation`、`feat/duplicate-check`、`feat/submission-receipt` 等。
+- Commit 前綴：`feat:`、`fix:`、`test:`、`docs:`、`refactor:`、`chore:`。
+- 流程：同步 `main` → 建立分支 → 執行 `scripts/test` → 開 PR 到 `main` → Review 通過後合併。
 
 ## Validation and Next Work
 
-完成骨架測試不等於完成 AC01–12；骨架測試基線、後續工作、BR／AC／Scenario 對應與分工見 [TODO](docs/TODO.md)。
-
-本課程說明要求程式與 UML 相互參照，AI 使用聲明需如實記錄；本骨架僅提供程式及畫面，不代替組員創作系統分析。見 [AI_USAGE](docs/AI_USAGE.md)。
+- 自動化測試目前包含 9 組測試套件（`ContractTest`、`DemoDataTest`、`AuthEquipmentTest`、`SkeletonTest`、`DuplicateQueriesTest`、`SubmissionIntegrationTest`、`NotificationTest`、`ReceiptPendingViewTest`、`UiSmokeTest`），已於 Windows 驗證通過（`ALL_TESTS_PASSED assertions=520`、`BOOT_OK users=4 equipment=6 requests=7`）。
+- 完整五人分工進度、BR／AC／Scenario 對應與最終人工驗收清單（含 SC01–SC20 實測紀錄與乾淨 JDK 21 解壓驗證）見 [TODO](docs/TODO.md)。
+- AI 使用聲明見 [AI_USAGE](docs/AI_USAGE.md)。
