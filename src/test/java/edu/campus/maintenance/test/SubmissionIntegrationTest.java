@@ -19,6 +19,7 @@ final class SubmissionIntegrationTest {
         testPersistenceContractAndIdUniqueness();
         testCreateRequestAndZeroSideEffectFailure();
         testSubmitDiagnosticsAndCancelHook();
+        testSuccessfulSubmitWithoutOpenDuplicate();
     }
 
     private static void testRequiredFieldsAndPhotoDelegation() throws Exception {
@@ -152,10 +153,14 @@ final class SubmissionIntegrationTest {
         Checks.check(student.submitRequest(eq, IssueCategories.ELECTRICAL, "有效描述", "", "Z:/definitely-missing-photo.png", false) == null,
                 "Student.submitRequest returns null for invalid photo");
 
-        // Valid fields + valid (empty) photo reaches duplicate check (P05 TODO boundary, never faked)
+        Equipment withOpenRequests = store.equipment().get(1);
+        draft.setEquipment(withOpenRequests);
         draft.setDetails(IssueCategories.ELECTRICAL, "有效描述", "", "");
-        Checks.throwsType(FeatureNotImplementedException.class, () -> flow.submit(student, draft),
-                "flow.submit enforces P05 duplicate check instead of faking pass");
+        var duplicate = flow.submit(student, draft);
+        Checks.check(duplicate.status() == SubmissionOutcome.Status.UNCONFIRMED_DUPLICATE && !duplicate.isCreated(),
+                "flow.submit requires confirmation for an open request on the same equipment");
+        Checks.check(student.submitRequest(withOpenRequests, IssueCategories.ELECTRICAL, "有效描述", "", "", false) == null,
+                "Student.submitRequest rejects an unconfirmed duplicate");
 
         // G04 cancel hook clears draft with zero side effects
         draft.confirmCurrentDuplicate();
@@ -167,6 +172,24 @@ final class SubmissionIntegrationTest {
             if (user instanceof Administrator admin) {
                 Checks.check(admin.getNotifications().isEmpty(), "invalid submissions and cancel notify nobody");
             }
+        }
+    }
+
+    private static void testSuccessfulSubmitWithoutOpenDuplicate() {
+        DemoData.reset();
+        var store = MemoryStore.shared();
+        var student = (Student) new SessionContext().login("student01", "DemoS01!").orElseThrow();
+        var draft = new RequestDraft();
+        draft.begin(student);
+        draft.setEquipment(store.equipment().get(2)); // This equipment has only closed requests in D0.
+        draft.setDetails(IssueCategories.ELECTRICAL, "有效描述", "", "");
+        try {
+            var outcome = new RequestFlow().submit(student, draft);
+            Checks.check(outcome.isCreated() && store.containsRequest(outcome.request()),
+                    "normal submission proceeds when the equipment has only closed requests");
+            Checks.check(store.requests().size() == 8, "one successful submission saves exactly one request");
+        } finally {
+            DemoData.reset();
         }
     }
 }

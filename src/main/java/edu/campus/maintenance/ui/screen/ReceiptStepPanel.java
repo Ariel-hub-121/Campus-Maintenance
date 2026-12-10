@@ -1,13 +1,15 @@
 package edu.campus.maintenance.ui.screen;
 
+import static edu.campus.maintenance.ui.screen.RequestStepAppearance.*;
+
 import edu.campus.maintenance.application.RequestFlow;
+import edu.campus.maintenance.domain.Equipment;
 import edu.campus.maintenance.domain.MaintenanceRequest;
-import edu.campus.maintenance.ui.UiSupport;
 import java.awt.BorderLayout;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.stream.Collectors;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
 public final class ReceiptStepPanel extends JPanel {
@@ -16,26 +18,49 @@ public final class ReceiptStepPanel extends JPanel {
     private final JTextArea receipt = new JTextArea();
 
     public ReceiptStepPanel(Runnable dashboard) {
-        super(new BorderLayout());
-        JPanel page = UiSupport.page("Step 4: Submission Receipt");
+        super(new BorderLayout(0, 10));
+        setBackground(PAPER);
+        add(stepHeading("Submission Receipt"), BorderLayout.NORTH);
         receipt.setEditable(false);
-        page.add(new JScrollPane(receipt));
-        page.add(UiSupport.buttons(UiSupport.button("Return to Dashboard", dashboard)), BorderLayout.SOUTH);
-        add(page);
+        add(content(section("Request Summary", paperText(receipt))), BorderLayout.CENTER);
+        add(footer(actionButton("Return to Dashboard", dashboard, true)), BorderLayout.SOUTH);
         bind(null);
     }
 
     public void bind(MaintenanceRequest request) {
-        if (request == null || request.getRequestId() == null) {
+        if (request == null || request.getRequestId() == null || request.getRequestId().isBlank()) {
+            bind(request, Map.of());
+            return;
+        }
+        bind(request, flow.actualNotificationResults(request));
+    }
+
+    /** P00 G06 overload: renders the saved request together with verified per-administrator delivery results. */
+    public void bind(MaintenanceRequest request, Map<String, Boolean> notificationResults) {
+        if (request == null || request.getRequestId() == null || request.getRequestId().isBlank()) {
             receipt.setText("NOT SUBMITTED");
+            receipt.setCaretPosition(0);
             return;
         }
 
-        Map<String, Boolean> results = flow.actualNotificationResults(request);
+        Map<String, Boolean> results = notificationResults == null ? Map.of() : notificationResults;
         long delivered = results.values().stream().filter(Boolean.TRUE::equals).count();
-        String notificationResult = results.isEmpty()
-                ? "No administrator delivery results available."
-                : "Delivered to %d of %d administrators.".formatted(delivered, results.size());
+        String notificationResult;
+        if (results.isEmpty()) {
+            notificationResult = "No administrator delivery results available.";
+        } else {
+            String details = results.entrySet().stream()
+                    .map(entry -> entry.getKey() + ": " + (Boolean.TRUE.equals(entry.getValue()) ? "received" : "not received"))
+                    .collect(Collectors.joining(", "));
+            notificationResult = "Delivered to %d of %d administrators (%s).".formatted(delivered, results.size(), details);
+        }
+
+        String requestDate = request.getRequestDate() == null ? "—" : DATE_FORMAT.format(request.getRequestDate());
+        Equipment equipment = request.getEquipment();
+        String equipmentLabel = equipment == null ? "—" : equipment.toString();
+        String location = equipment == null ? "—" : equipment.getLocation();
+        String status = request.getRepairStatus() == null || request.getRepairStatus().isBlank()
+                ? "—" : request.getRepairStatus();
 
         receipt.setText("""
                 Saved Request ID: %s
@@ -44,9 +69,7 @@ public final class ReceiptStepPanel extends JPanel {
                 Location: %s
                 Status: %s
                 Notification Result: %s
-                """.formatted(request.getRequestId(), DATE_FORMAT.format(request.getRequestDate()),
-                request.getEquipment(), request.getEquipment().getLocation(), request.getRepairStatus(),
-                notificationResult));
+                """.formatted(request.getRequestId(), requestDate, equipmentLabel, location, status, notificationResult));
         receipt.setCaretPosition(0);
     }
 }

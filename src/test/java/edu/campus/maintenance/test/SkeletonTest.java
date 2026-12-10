@@ -38,13 +38,10 @@ final class SkeletonTest {
         Checks.check(!draft.allowDuplicate(), "equipment edit resets consent");
         var candidate = new MaintenanceRequest(student, draft.equipment(), draft.category(), draft.description(), "", "");
         Checks.check(candidate.getRequestId() == null && candidate.getRequestDate() == null && candidate.getRepairStatus() == null, "candidate has no formal identity/status");
-        // Remaining explicit TODO boundaries owned by Member C (P05 duplicate/summary).
+        // Anonymous summaries remain blocked until BR06 authorization is confirmed.
         Runnable[] remainingTodos = {
-            () -> DuplicateQueries.hasOpenRequest(draft.equipment()),
             () -> DuplicateQueries.getOpenRequestSummaries(draft.equipment()),
-            () -> MaintenanceRequest.checkDuplicateRequest(draft.equipment()),
-            () -> MaintenanceRequest.getOpenRequestSummaries(draft.equipment()),
-            () -> student.submitRequest(draft.equipment(), "OTHER", "description", "", "", false)
+            () -> MaintenanceRequest.getOpenRequestSummaries(draft.equipment())
         };
         for (Runnable todo : remainingTodos) {
             Checks.throwsType(FeatureNotImplementedException.class, todo, "remaining P05 TODO must fail explicitly");
