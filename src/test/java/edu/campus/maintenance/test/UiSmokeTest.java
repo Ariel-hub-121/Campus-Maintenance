@@ -4,9 +4,13 @@ import edu.campus.maintenance.demo.DemoData;
 import edu.campus.maintenance.domain.Equipment;
 import edu.campus.maintenance.infrastructure.MemoryStore;
 import edu.campus.maintenance.ui.*;
+import edu.campus.maintenance.ui.screen.*;
 import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import javax.imageio.ImageIO;
 import javax.swing.*;
 
 final class UiSmokeTest {
@@ -44,6 +48,96 @@ final class UiSmokeTest {
                 root.logout();
             }
         });
+        var photos = Files.createTempDirectory("campus-draft-");
+        var photo = photos.resolve("initial.png");
+        var replacement = photos.resolve("replacement.png");
+        try {
+            ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", photo.toFile());
+            ImageIO.write(new BufferedImage(300, 100, BufferedImage.TYPE_INT_RGB), "png", replacement.toFile());
+            SwingUtilities.invokeAndWait(() -> {
+                verifyBackPreservesDraft(photo.toString());
+                verifyReviewPhoto(photo.toString(), replacement.toString());
+            });
+        } finally {
+            Files.deleteIfExists(replacement);
+            Files.deleteIfExists(photo);
+            Files.deleteIfExists(photos);
+        }
+    }
+
+    private static void verifyReviewPhoto(String photo, String replacement) {
+        DemoData.reset();
+        var root = new RootPanel();
+        Checks.check(root.login("student01", "DemoS01!"), "Review photo student login");
+        button(root, "Submit Maintenance Request").doClick();
+        var draft = root.draft();
+        draft.setDetails("OTHER", "Photo preview", "", photo);
+        var review = descendants(root).stream().filter(ReviewStepPanel.class::isInstance)
+                .map(ReviewStepPanel.class::cast).findFirst().orElseThrow();
+        var reviewButton = button(root, Screen.REVIEW.toString());
+
+        reviewButton.doClick();
+        var original = thumbnail(review);
+        Checks.check(root.currentScreen() == Screen.REVIEW && original != null
+                && original.getIconWidth() == 2 && original.getIconHeight() == 2,
+                "Review shows the original photo at its natural size");
+
+        button(root, "Edit Details").doClick();
+        Checks.check(root.currentScreen() == Screen.DETAILS, "Review Edit Details opens Details");
+        // Model the draft update made after accepting a replacement in the native file chooser.
+        draft.setDetails(draft.category(), draft.description(), draft.contactInfo(), replacement);
+        root.navigate(Screen.DETAILS);
+        var details = descendants(root).stream().filter(DetailsStepPanel.class::isInstance)
+                .map(DetailsStepPanel.class::cast).findFirst().orElseThrow();
+        var detailsThumbnail = thumbnail(details);
+        reviewButton.doClick();
+        var updated = thumbnail(review);
+        Checks.check(root.currentScreen() == Screen.REVIEW && updated != null
+                && updated.getIconWidth() == 150 && updated.getIconHeight() == 50,
+                "Review shows the replacement scaled with its aspect ratio intact");
+        Checks.check(detailsThumbnail != null && detailsThumbnail.getIconWidth() == updated.getIconWidth()
+                && detailsThumbnail.getIconHeight() == updated.getIconHeight(),
+                "Review uses the same thumbnail dimensions as Details");
+
+        button(root, "Edit Details").doClick();
+        button(root, "Remove Photo").doClick();
+        reviewButton.doClick();
+        Checks.check(thumbnail(review) == null && draft.photoPath().isEmpty(),
+                "Review clears the thumbnail after removing the photo in Details");
+    }
+
+    private static void verifyBackPreservesDraft(String photoPath) {
+        DemoData.reset();
+        var root = new RootPanel();
+        Checks.check(root.login("student01", "DemoS01!"), "AC08 student login");
+        button(root, "Submit Maintenance Request").doClick();
+        var equipment = MemoryStore.shared().equipment().getFirst();
+        var draft = root.draft();
+        draft.setEquipment(equipment);
+        draft.setDetails("OTHER", "AC08 description", "AC08 contact", photoPath);
+        button(root, "Next").doClick();
+        Checks.check(root.currentScreen() == Screen.DETAILS, "AC08 opens Details");
+        draft.confirmCurrentDuplicate();
+
+        button(root, "Back").doClick();
+        Checks.check(root.currentScreen() == Screen.EQUIPMENT, "AC08 Back returns to Equipment");
+        Checks.check(!draft.allowDuplicate(), "AC08 Back resets consent even when the draft is unchanged");
+        Checks.check(draft.equipment() == equipment && draft.category().equals("OTHER")
+                && draft.description().equals("AC08 description") && draft.contactInfo().equals("AC08 contact")
+                && draft.photoPath().equals(photoPath), "AC08 Back preserves all draft fields");
+
+        button(root, "Next").doClick();
+        var details = descendants(root).stream().filter(DetailsStepPanel.class::isInstance)
+                .map(DetailsStepPanel.class::cast).findFirst().orElseThrow();
+        Checks.check(root.currentScreen() == Screen.DETAILS && hasThumbnail(details),
+                "AC08 the photo preview renders after reopening Details");
+    }
+    private static boolean hasThumbnail(DetailsStepPanel details) {
+        return thumbnail(details) != null;
+    }
+    private static Icon thumbnail(Container panel) {
+        return descendants(panel).stream().filter(c -> c instanceof JLabel label && label.getIcon() != null)
+                .map(c -> ((JLabel) c).getIcon()).findFirst().orElse(null);
     }
     private static JButton button(Container root, String text) {
         return descendants(root).stream().filter(c -> c instanceof JButton b && b.getText().equals(text))
