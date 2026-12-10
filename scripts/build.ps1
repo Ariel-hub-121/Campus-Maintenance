@@ -4,6 +4,10 @@ Push-Location -LiteralPath $projectRoot
 try {
     $javacCommand = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/javac.exe' } else { 'javac' }
     $jarCommand = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/jar.exe' } else { 'jar' }
+    # Remove stale .class files first, so a deleted or renamed source can never linger in the jar.
+    foreach ($dir in 'build/classes','build/test-classes') {
+        if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+    }
     New-Item -ItemType Directory -Force -Path 'build/classes','build/test-classes' | Out-Null
     $mainSources = Get-ChildItem -LiteralPath 'src/main/java' -Filter '*.java' -Recurse | ForEach-Object {
         '"' + $_.FullName.Substring($projectRoot.Length + 1).Replace('\','/') + '"'
