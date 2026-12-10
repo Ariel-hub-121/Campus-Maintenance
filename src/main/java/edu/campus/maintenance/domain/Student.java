@@ -29,8 +29,6 @@ public final class Student extends User {
         return candidate.createRequest();
     }
 
-    public void cancelDraft() {
-        // Domain-side cancellation hook (P00 G04): Student holds no Swing components and persists no draft.
-        // UI RequestDraft disposal is coordinated by RequestFlow.cancel(Student, RequestDraft).
-    }
+    /** Cancelling leaves the student account intact (P00 G04). RequestFlow clears the session's UI draft. */
+    public void cancelDraft() { }
 }

@@ -2,6 +2,7 @@ package edu.campus.maintenance.ui.state;
 
 import edu.campus.maintenance.domain.Equipment;
 import edu.campus.maintenance.domain.Student;
+import java.util.Objects;
 
 /** UI-only data. No request ID/date/status; never part of the formal request collection. */
 public final class RequestDraft {
@@ -23,10 +24,18 @@ public final class RequestDraft {
     public String contactInfo() { return contactInfo; }
     public String photoPath() { return photoPath; }
     public Boolean allowDuplicate() { return allowDuplicate; }
-    public void setEquipment(Equipment value) { equipment = value; resetDuplicateConsent(); }
+    public void setEquipment(Equipment value) {
+        if (!Objects.equals(equipment, value)) resetDuplicateConsent();
+        equipment = value;
+    }
     public void setDetails(String category, String description, String contactInfo, String photoPath) {
+        boolean changed = !Objects.equals(this.category, category)
+                || !Objects.equals(this.description, description)
+                || !Objects.equals(this.contactInfo, contactInfo)
+                || !Objects.equals(this.photoPath, photoPath);
         this.category = category; this.description = description;
-        this.contactInfo = contactInfo; this.photoPath = photoPath; resetDuplicateConsent();
+        this.contactInfo = contactInfo; this.photoPath = photoPath;
+        if (changed) resetDuplicateConsent();
     }
     public void resetDuplicateConsent() { allowDuplicate = false; }
     public void confirmCurrentDuplicate() { allowDuplicate = true; }

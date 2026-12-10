@@ -47,7 +47,7 @@
 | Duplicate Request Detection | `domain/MaintenanceRequest.java`、`business/DuplicateQueries.java` | `Equipment` | `Boolean`；目前由 `DuplicateQueries` 拋 TODO | `checkDuplicateRequest(Equipment):Boolean` static（委派 `DuplicateQueries.hasOpenRequest`）；adapter `checkDuplicate(Equipment):Boolean` | `MemoryStore.requests`、OPEN statuses | Next 與最終提交；待 Member C 實作 P05 |
 | Authorized Issue Summary | `domain/MaintenanceRequest.java`、`business/DuplicateQueries.java`、`RequestFlow.java` | Equipment＋授權決策 | `List<Map<String,Object>>`；未核准阻擋 | `getOpenRequestSummaries(Equipment):List<Map<String,Object>>` static（委派 `DuplicateQueries.getOpenRequestSummaries`）；adapter `approvedSummaries(Equipment)` | 與 duplicate 同篩選條件 | BR06 待核准；keys 僅 `issueCategory:String`／`repairStatus:String`／`count:Integer`；待 Member C 實作 P05 |
 | Review and Confirmation | `ui/screen/ReviewStepPanel.java`、`RequestFlow.java`、`application/SubmissionOutcome.java` | Student、RequestDraft | 預覽或 `SubmissionOutcome` | `bind(Student,RequestDraft):void`；`confirm(Student,RequestDraft):MaintenanceRequest`；`submit(Student,RequestDraft):SubmissionOutcome` | draft、domain submit | 只能 Confirm 呼叫 `submitRequest`；預覽不得建案；完整提交待 C 完成 P05 查重後通關 |
-| Cancel Request | `domain/Student.java`、`RequestFlow.java` | 取消確認及 draft | 清除或保留 | `Student.cancelDraft():void`；adapter `cancel(Student,RequestDraft):void` | CancelConfirmationDialog | 確認放棄後呼叫 `cancelDraft()` 並清 UI 草稿，零案件／零通知 |
+| Cancel Request | `domain/Student.java`、`RequestFlow.java`、`RootPanel.java` | 取消確認及 draft | 清除或保留 | `Student.cancelDraft():void`；adapter `cancel(Student,RequestDraft):void` | CancelConfirmationDialog | 繼續編輯維持原步驟；確認取消由 `RequestFlow` 清除 UI 草稿，`RootPanel` 清除預覽並返回學生首頁；案件與通知維持原樣 |
 | Request Creation | `Student.java`、`MaintenanceRequest.java`、`MemoryStore.java` | Equipment、category、description、contactInfo、photoPath、allowDuplicate | 已保存 `MaintenanceRequest`（驗證失敗回 `null`） | `Student.submitRequest(Equipment,String,String,String,String,Boolean):MaintenanceRequest`；`createRequest():MaintenanceRequest`；`MemoryStore.saveNew(MaintenanceRequest):void` | 全部驗證、正式儲存契約（G03） | S-3／S-4；失敗零持久化與零通知；查重完成前 `submitRequest` 於查重處拋 TODO |
 | Unique ID and Initial Status | `domain/MaintenanceRequest.java`、`MemoryStore.java` | 正式建案時機 | `String` ID／`void` | `generateRequestId():String`；`initializeStatus():void` | 共用 `MemoryStore` 既有 ID 集合、`LocalDateTime` | 只在正式建案，不在 candidate constructor |
 | Administrator Notification | `MaintenanceRequest.java`、`Administrator.java`、`SubmissionOutcome.java` | 已保存 request | `void`、實際 notifies 關聯與 `Map<String,Boolean>` 結果 | `notifyAdministrator():void`；`receiveNotification(MaintenanceRequest):void` | 全部 Administrator，先 save 再通知 | S-4；各一次、不寄 Email；實際接收結果由 `SubmissionOutcome.notificationResults()` 傳遞給回執（G06） |
@@ -85,7 +85,7 @@ flowchart LR
     R --> T[Run SC01-SC20 and AC01-AC12]
 ```
 
-- `MemoryStore` 正式保存 API、通知結果資料與 draft disposal callback 尚未定義於原 UML，必須先提出具體共同契約。不要讓每位組員新增自己的集合／候選 DTO／Enum；所有正式查詢必須讀同一儲存來源。
+- `MemoryStore` 正式保存 API 與通知結果資料尚未定義於原 UML，必須先提出具體共同契約。不要讓每位組員新增自己的集合／候選 DTO／Enum；所有正式查詢必須讀同一儲存來源。
 - 核准摘要前，Boolean duplicate 可繼續開發；summary UI 不得成為主流程阻塞點。任何未完成 API 均須明確失敗，不得回傳假成功。
 
 ---

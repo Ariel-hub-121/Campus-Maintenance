@@ -21,7 +21,7 @@
 - [ ] **G01（B／D）**：確認 `DetailsRules.validateRequiredFields(Equipment, String, String): Boolean` 與 `validatePhoto(String): Boolean`（static 提案；註：`main` 目前已建立 `support/DetailsRules.java`，須確認沿用或移至 `business/DetailsRules.java`）。由 D 讓 `MaintenanceRequest` 同名既定方法委派，不在 UI 寫第二套規則。
 - [ ] **G02（C／D）**：確認 `DuplicateQueries.hasOpenRequest(Equipment): Boolean` 與 `getOpenRequestSummaries(Equipment): List<Map<String, Object>>`（static 提案，`business/DuplicateQueries.java*`）。摘要僅含 `issueCategory:String`、`repairStatus:String`、`count:Integer`。
 - [ ] **G03（D）**：確認 `MemoryStore.saveNew(MaintenanceRequest): void`（提案）的唯一 ID 檢查、正式加入一次、失敗副作用及最終查重到保存的協調方式；儲存不負責發通知。
-- [ ] **G04（C／D）**：保留既有 `RequestFlow.cancel(Student, RequestDraft): void` 與 `Student.cancelDraft(): void`；定案 C 的確認／草稿清除與 D 的 domain hook 協作方式，不讓 `Student` 持有 Swing 元件。
+- [x] **G04（C／D）**：`Student.cancelDraft(): void` 保留 UML 介面不持有 Swing 元件，`RequestFlow.cancel(Student, RequestDraft)` 清除當次 UI `RequestDraft`，`RootPanel` 同步清除預覽並返回學生首頁（已合併 `ru-AC09`）。
 - [ ] **G05（D／B／C）**：既有 `confirm` 回傳 `MaintenanceRequest`／`null` 無法直接區分必填、照片、未確認重複；確認真實失敗原因回報機制（可評估 `application/SubmissionOutcome.java*`，不得為診斷重複提交或更改 Domain 簽章）。
 - [ ] **G06（D／E）**：保留 `ReceiptStepPanel.bind(MaintenanceRequest)`；確認是否採用 overload `bind(MaintenanceRequest, Map<String, Boolean>)` 傳遞實際管理員接收結果；補送／回滾政策未定，不自動新增。
 - [ ] **BR06 摘要授權（原檔 C.1）**：另待小組確認；未核准前僅顯示有／無未結案，不顯示總數、分組或他人原始資料；核准後亦不得將他人完整 `MaintenanceRequest` 交給學生 UI。

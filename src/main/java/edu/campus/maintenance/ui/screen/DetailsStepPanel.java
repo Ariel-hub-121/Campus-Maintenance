@@ -7,8 +7,7 @@ import edu.campus.maintenance.ui.UiSupport;
 import edu.campus.maintenance.ui.dialog.InvalidPhotoDialog;
 import edu.campus.maintenance.ui.state.RequestDraft;
 import java.awt.*;
-import java.io.IOException;
-import javax.imageio.ImageIO;
+import java.io.File;
 import javax.swing.*;
 
 public final class DetailsStepPanel extends JPanel {
@@ -20,7 +19,7 @@ public final class DetailsStepPanel extends JPanel {
     private final JTextArea description = new JTextArea(4, 30);
     private final JTextField contact = new JTextField();
     private final JTextField photo = new JTextField();
-    private final JLabel preview = new JLabel("No photo selected");
+    private final PhotoPreviewLabel preview = new PhotoPreviewLabel();
     public DetailsStepPanel(RequestDraft draft, RequestFlow flow, Runnable back, Runnable next, Runnable cancel) {
         super(new BorderLayout()); this.draft = draft; this.flow = flow;
         JPanel page = UiSupport.page("Step 2: Provide Issue Details");
@@ -35,8 +34,7 @@ public final class DetailsStepPanel extends JPanel {
         fields.add(new JLabel("Contact Info (optional)")); fields.add(contact);
         fields.add(new JLabel("Photo Path (optional)")); fields.add(photo);
         fields.add(UiSupport.buttons(UiSupport.button("Choose Photo", this::choosePhoto),
-                UiSupport.button("Remove Photo", () -> { photo.setText(""); preview.setIcon(null);
-                    preview.setText("No photo selected"); save(); })));
+                UiSupport.button("Remove Photo", () -> { photo.setText(""); preview.bind(""); save(); })));
         fields.add(preview);
         page.add(new JScrollPane(fields));
         page.add(UiSupport.buttons(UiSupport.button("Back", () -> { save(); back.run(); }),
@@ -48,15 +46,7 @@ public final class DetailsStepPanel extends JPanel {
         name.setText(student.getName()); studentId.setText(student.getStudentId());
         category.setSelectedItem(draft.category()); description.setText(draft.description());
         contact.setText(draft.contactInfo()); photo.setText(draft.photoPath());
-        preview.setIcon(null);
-        preview.setText("No photo selected");
-
-        if (!draft.photoPath().isBlank()) {
-            java.io.File file = new java.io.File(draft.photoPath());
-            if (!showPhotoPreview(file)) {
-                preview.setText("Photo unavailable");
-            }
-        }
+        preview.bind(draft.photoPath());
     }
     public void save() {
         draft.setDetails((String) category.getSelectedItem(), description.getText(), contact.getText(), photo.getText());
@@ -69,37 +59,15 @@ public final class DetailsStepPanel extends JPanel {
             return;
         }
 
-        java.io.File file = chooser.getSelectedFile();
+        File file = chooser.getSelectedFile();
         String path = file.getAbsolutePath();
 
-        if (!DetailsRules.validatePhoto(path) || !showPhotoPreview(file)) {
+        if (!DetailsRules.validatePhoto(path) || !preview.showPhoto(file)) {
             InvalidPhotoDialog.show(this);
             return;
         }
 
         photo.setText(path);
         save();
-    }
-
-    private boolean showPhotoPreview(java.io.File file) {
-        try {
-            var image = ImageIO.read(file);
-            if (image == null) {
-                return false;
-            }
-
-            // 保留長寬比，避免直拍的照片被壓扁。
-            double scale = Math.min(150.0 / image.getWidth(), 95.0 / image.getHeight());
-            scale = Math.min(scale, 1.0);
-            int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
-            int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
-
-            Image thumbnail = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);
-            preview.setIcon(new ImageIcon(thumbnail));
-            preview.setText("");
-            return true;
-        } catch (IOException | SecurityException ex) {
-            return false;
-        }
     }
 }

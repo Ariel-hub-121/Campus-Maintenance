@@ -28,6 +28,7 @@ final class SkeletonTest {
         Checks.check(session.login("student01", "wrong").isEmpty(), "wrong credentials fail");
         Student student = (Student) session.login("student01", "DemoS01!").orElseThrow();
         Checks.check(student.getStudentId().equals("S001"), "student identity");
+        verifyDuplicateConsent(store.equipment().get(0), store.equipment().get(1));
         RequestDraft draft = new RequestDraft(); draft.begin(student);
         Checks.check(draft.contactInfo().equals(student.getPhone()), "contact auto-fill");
         draft.confirmCurrentDuplicate(); draft.setDetails("OTHER", "description", "", "");
@@ -64,5 +65,31 @@ final class SkeletonTest {
         session.logout(); Checks.check(session.currentUser() == null, "session logout");
         draft.clear(); Checks.check(draft.equipment() == null && draft.contactInfo().isEmpty() && !draft.allowDuplicate(), "UI draft clear");
         DemoData.reset(); Checks.check(store.requests().size() == 7, "D0 reset is replacement, not append");
+    }
+
+    private static void verifyDuplicateConsent(Equipment equipment, Equipment replacement) {
+        var draft = new RequestDraft();
+        draft.setEquipment(equipment);
+        draft.setDetails("OTHER", "Description", "Contact", "photo.png");
+        draft.confirmCurrentDuplicate();
+        draft.setEquipment(equipment);
+        Checks.check(draft.allowDuplicate(), "AC08 writing back the same equipment preserves consent");
+        draft.setDetails(new String("OTHER"), new String("Description"), new String("Contact"), new String("photo.png"));
+        Checks.check(draft.allowDuplicate(), "AC08 writing back equal details preserves consent");
+
+        draft.setEquipment(replacement);
+        Checks.check(!draft.allowDuplicate(), "AC08 changing equipment resets consent");
+        draft.confirmCurrentDuplicate();
+        draft.setDetails("", "Description", "Contact", "photo.png");
+        Checks.check(!draft.allowDuplicate(), "AC08 changing the category resets consent");
+        draft.confirmCurrentDuplicate();
+        draft.setDetails("", "Edited description", "Contact", "photo.png");
+        Checks.check(!draft.allowDuplicate(), "AC08 changing the description resets consent");
+        draft.confirmCurrentDuplicate();
+        draft.setDetails("", "Edited description", "", "photo.png");
+        Checks.check(!draft.allowDuplicate(), "AC08 clearing the contact resets consent");
+        draft.confirmCurrentDuplicate();
+        draft.setDetails("", "Edited description", "", "");
+        Checks.check(!draft.allowDuplicate(), "AC08 removing the photo resets consent");
     }
 }
