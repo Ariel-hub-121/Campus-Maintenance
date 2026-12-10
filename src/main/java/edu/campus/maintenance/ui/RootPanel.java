@@ -133,6 +133,8 @@ public final class RootPanel extends JPanel {
                 case UNCONFIRMED_DUPLICATE -> {
                     if (!DuplicateRequestDialog.submitAnyway(this)) { edit(Screen.DETAILS); return; }
                     draft.confirmCurrentDuplicate();
+                    // SC15 / BR07: refresh Review so the recorded duplicate consent is visible before final confirm.
+                    navigate(Screen.REVIEW);
                 }
                 case CREATED -> {
                     MaintenanceRequest request = outcome.request();
