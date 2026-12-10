@@ -24,7 +24,9 @@ public abstract class RequestTablePanel extends JPanel {
     protected void bind(List<MaintenanceRequest> requests, String description) {
         rows.setRowCount(0);
         for (MaintenanceRequest request : requests) rows.addRow(new Object[]{request.getRequestId(),
-                request.getRequestDate(), request.getEquipment().getEquipmentId(), request.getRepairStatus()});
+                request.getRequestDate(),
+                request.getEquipment() == null ? "" : request.getEquipment().getEquipmentId(),
+                request.getRepairStatus()});
         message.setText(description + " — " + requests.size() + " record(s)");
     }
 }

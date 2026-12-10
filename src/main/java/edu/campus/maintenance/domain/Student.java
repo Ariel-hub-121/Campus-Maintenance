@@ -1,7 +1,5 @@
 package edu.campus.maintenance.domain;
 
-import edu.campus.maintenance.support.FeatureNotImplementedException;
-
 public final class Student extends User {
     private final String studentId;
 
@@ -16,11 +14,21 @@ public final class Student extends User {
 
     public MaintenanceRequest submitRequest(Equipment equipment, String category, String description,
             String contactInfo, String photoPath, Boolean allowDuplicate) {
-        // TODO UC01 S-3/S-4: final validation, duplicate consent, then delegate creation.
-        // Completed implementation: invalid input => null and zero persistence/notifications.
-        throw new FeatureNotImplementedException("Student.submitRequest");
+        MaintenanceRequest candidate = new MaintenanceRequest(this, equipment, category, description,
+                contactInfo == null ? "" : contactInfo, photoPath == null ? "" : photoPath);
+        if (!Boolean.TRUE.equals(candidate.validateRequiredFields())) {
+            return null;
+        }
+        if (!Boolean.TRUE.equals(MaintenanceRequest.validatePhoto(candidate.getPhotoPath()))) {
+            return null;
+        }
+        if (Boolean.TRUE.equals(MaintenanceRequest.checkDuplicateRequest(equipment))
+                && !Boolean.TRUE.equals(allowDuplicate)) {
+            return null;
+        }
+        return candidate.createRequest();
     }
 
-    /** Cancelling leaves the student account intact. RequestFlow clears the session's UI draft. */
+    /** Cancelling leaves the student account intact (P00 G04). RequestFlow clears the session's UI draft. */
     public void cancelDraft() { }
 }

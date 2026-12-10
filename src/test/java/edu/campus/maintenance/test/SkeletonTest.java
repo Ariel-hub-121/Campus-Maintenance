@@ -1,6 +1,7 @@
 package edu.campus.maintenance.test;
 
 import edu.campus.maintenance.application.*;
+import edu.campus.maintenance.business.DuplicateQueries;
 import edu.campus.maintenance.demo.DemoData;
 import edu.campus.maintenance.domain.*;
 import edu.campus.maintenance.infrastructure.MemoryStore;
@@ -37,23 +38,27 @@ final class SkeletonTest {
         Checks.check(!draft.allowDuplicate(), "equipment edit resets consent");
         var candidate = new MaintenanceRequest(student, draft.equipment(), draft.category(), draft.description(), "", "");
         Checks.check(candidate.getRequestId() == null && candidate.getRequestDate() == null && candidate.getRepairStatus() == null, "candidate has no formal identity/status");
-        Runnable[] todos = {
-            candidate::validateRequiredFields, () -> MaintenanceRequest.validatePhoto(""),
+        // Remaining explicit TODO boundaries owned by Member C (P05 duplicate/summary).
+        Runnable[] remainingTodos = {
+            () -> DuplicateQueries.hasOpenRequest(draft.equipment()),
+            () -> DuplicateQueries.getOpenRequestSummaries(draft.equipment()),
             () -> MaintenanceRequest.checkDuplicateRequest(draft.equipment()),
-            () -> MaintenanceRequest.getOpenRequestSummaries(draft.equipment()), candidate::createRequest,
-            candidate::generateRequestId, candidate::initializeStatus, candidate::notifyAdministrator,
+            () -> MaintenanceRequest.getOpenRequestSummaries(draft.equipment()),
             () -> student.submitRequest(draft.equipment(), "OTHER", "description", "", "", false)
         };
-        for (Runnable todo : todos) Checks.throwsType(FeatureNotImplementedException.class, todo, "TODO must fail explicitly");
+        for (Runnable todo : remainingTodos) {
+            Checks.throwsType(FeatureNotImplementedException.class, todo, "remaining P05 TODO must fail explicitly");
+        }
         RequestFlow flow = new RequestFlow();
         Checks.throwsType(IllegalStateException.class, () -> flow.approvedSummaries(draft.equipment()), "summary authorization default closed");
+        flow.cancel(student, draft);
+        Checks.check(draft.equipment() == null && draft.description().isEmpty() && !draft.allowDuplicate(), "cancel clears UI draft without saving");
         for (User user : store.users()) if (user instanceof Administrator admin) {
             Checks.check(admin.viewPendingRequests().stream().map(MaintenanceRequest::getRequestId).collect(Collectors.toSet())
                     .equals(Set.of("MR-DEMO-001", "MR-DEMO-007")), "pending dynamically filtered");
             Checks.check(admin.getNotifications().isEmpty(), "no fake seeded notification");
-            Checks.throwsType(FeatureNotImplementedException.class, () -> admin.receiveNotification(store.requests().getFirst()), "notification TODO explicit");
         }
-        Checks.check(store.requests().size() == 7, "all blocked operations have zero persistence");
+        Checks.check(store.requests().size() == 7, "all blocked/cancelled operations have zero persistence");
         for (String account : new String[]{"admin01", "admin02"}) {
             Checks.check(session.login(account, account.equals("admin01") ? "DemoA01!" : "DemoA02!").orElseThrow() instanceof Administrator, "admin role");
         }

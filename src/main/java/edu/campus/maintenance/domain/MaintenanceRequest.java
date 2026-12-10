@@ -1,6 +1,8 @@
 package edu.campus.maintenance.domain;
 
-import edu.campus.maintenance.support.FeatureNotImplementedException;
+import edu.campus.maintenance.business.DuplicateQueries;
+import edu.campus.maintenance.infrastructure.MemoryStore;
+import edu.campus.maintenance.support.DetailsRules;
 import edu.campus.maintenance.support.IssueCategories;
 import edu.campus.maintenance.support.RepairStatuses;
 import java.time.LocalDateTime;
@@ -49,38 +51,81 @@ public final class MaintenanceRequest {
     }
 
     public Boolean validateRequiredFields() {
-        // TODO BR02: valid selected equipment, fixed category, trimmed nonblank description.
-        throw new FeatureNotImplementedException("MaintenanceRequest.validateRequiredFields");
+        if (!DetailsRules.validateRequiredFields(equipment, issueCategory, description)) {
+            return false;
+        }
+        return MemoryStore.shared().equipment().stream()
+                .anyMatch(item -> item.getEquipmentId().equals(equipment.getEquipmentId()));
     }
+
     public static Boolean validatePhoto(String photoPath) {
-        // TODO BR04: optional; extension + readable + decodable JPEG/PNG, case-insensitive.
-        throw new FeatureNotImplementedException("MaintenanceRequest.validatePhoto");
+        return DetailsRules.validatePhoto(photoPath);
     }
+
     public static Boolean checkDuplicateRequest(Equipment equipment) {
-        // TODO BR05: same equipmentId AND one of RepairStatuses.OPEN.
-        throw new FeatureNotImplementedException("MaintenanceRequest.checkDuplicateRequest");
+        return DuplicateQueries.hasOpenRequest(equipment);
     }
+
     public static List<Map<String, Object>> getOpenRequestSummaries(Equipment equipment) {
-        // TODO BR06: approval required; only issueCategory:String, repairStatus:String, count:Integer.
-        // Do not send other students' MaintenanceRequest objects to student UI.
-        throw new FeatureNotImplementedException("MaintenanceRequest.getOpenRequestSummaries");
+        return DuplicateQueries.getOpenRequestSummaries(equipment);
     }
+
     public MaintenanceRequest createRequest() {
-        // TODO BR08/10: only after final validation; ID/date/status -> save -> notify all once.
-        throw new FeatureNotImplementedException("MaintenanceRequest.createRequest");
+        MemoryStore store = MemoryStore.shared();
+        if (store.containsRequest(this)) {
+            throw new IllegalStateException("MaintenanceRequest is already persisted: " + requestId);
+        }
+        if (!Boolean.TRUE.equals(validateRequiredFields()) || !Boolean.TRUE.equals(validatePhoto(photoPath))) {
+            return null;
+        }
+        synchronized (store) {
+            if (store.containsRequest(this)) {
+                throw new IllegalStateException("MaintenanceRequest is already persisted: " + requestId);
+            }
+            String previousId = this.requestId;
+            LocalDateTime previousDate = this.requestDate;
+            String previousStatus = this.repairStatus;
+            try {
+                generateRequestId();
+                this.requestDate = LocalDateTime.now();
+                initializeStatus();
+                store.saveNew(this);
+            } catch (RuntimeException ex) {
+                this.requestId = previousId;
+                this.requestDate = previousDate;
+                this.repairStatus = previousStatus;
+                throw ex;
+            }
+        }
+        notifyAdministrator();
+        return this;
     }
+
     public String generateRequestId() {
-        // TODO BR08: assign a unique ID against the same shared store (including seeded IDs).
-        throw new FeatureNotImplementedException("MaintenanceRequest.generateRequestId");
+        MemoryStore store = MemoryStore.shared();
+        if (this.requestId != null && !this.requestId.isBlank() && store.containsRequest(this)) {
+            return this.requestId;
+        }
+        this.requestId = store.allocateRequestId();
+        return this.requestId;
     }
+
     public void initializeStatus() {
-        // TODO BR08: initialize formal request as PENDING_REVIEW, never a draft status.
-        throw new FeatureNotImplementedException("MaintenanceRequest.initializeStatus");
+        this.repairStatus = RepairStatuses.PENDING_REVIEW;
     }
+
     public void notifyAdministrator() {
-        // TODO BR10: only after save; call every Administrator.receiveNotification exactly once.
-        throw new FeatureNotImplementedException("MaintenanceRequest.notifyAdministrator");
+        MemoryStore store = MemoryStore.shared();
+        if (this.requestId == null || !store.containsRequest(this)) {
+            throw new IllegalStateException("Cannot notify administrators before formal persistence");
+        }
+        for (User user : store.users()) {
+            if (user instanceof Administrator admin) {
+                admin.receiveNotification(this);
+            }
+        }
     }
+
     public String getRequestId() { return requestId; }
     public LocalDateTime getRequestDate() { return requestDate; }
     public String getRepairStatus() { return repairStatus; }
