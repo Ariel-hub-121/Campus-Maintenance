@@ -2,10 +2,11 @@ package edu.campus.maintenance.ui.screen;
 
 import edu.campus.maintenance.domain.Equipment;
 import edu.campus.maintenance.infrastructure.MemoryStore;
-import edu.campus.maintenance.ui.UiSupport;
 import edu.campus.maintenance.ui.state.RequestDraft;
 import java.awt.*;
 import javax.swing.*;
+
+import static edu.campus.maintenance.ui.screen.RequestStepAppearance.*;
 
 public final class EquipmentStepPanel extends JPanel {
     private final RequestDraft draft;
@@ -14,16 +15,23 @@ public final class EquipmentStepPanel extends JPanel {
     private final JTextArea details = new JTextArea(5, 45);
     private boolean binding;
     public EquipmentStepPanel(RequestDraft draft, Runnable next, Runnable cancel) {
-        super(new BorderLayout()); this.draft = draft;
-        JPanel page = UiSupport.page("Step 1: Select Location and Equipment");
-        JPanel body = new JPanel(new BorderLayout(12, 12));
-        JPanel fields = new JPanel(new GridLayout(2, 2, 10, 10));
-        fields.add(new JLabel("Location")); fields.add(location);
-        fields.add(new JLabel("Equipment")); fields.add(equipment);
-        body.add(fields, BorderLayout.NORTH); details.setEditable(false);
-        body.add(new JScrollPane(details), BorderLayout.CENTER);
-        page.add(body); page.add(UiSupport.buttons(UiSupport.button("Cancel", cancel),
-                UiSupport.button("Next", next)), BorderLayout.SOUTH); add(page);
+        super(new BorderLayout(0, 10));
+        this.draft = draft;
+        setBackground(PAPER);
+        add(stepHeading("Select Location and Equipment"), BorderLayout.NORTH);
+
+        input(location);
+        input(equipment);
+        JPanel fields = form();
+        addField(fields, "Location", location);
+        addField(fields, "Equipment", equipment);
+        JPanel selection = new JPanel(new BorderLayout());
+        selection.setOpaque(false);
+        selection.add(fields, BorderLayout.NORTH);
+        details.setEditable(false);
+        add(content(section("Equipment Selection", selection),
+                section("Equipment Details", paperText(details))), BorderLayout.CENTER);
+        add(footer(actionButton("Next", next, true), actionButton("Cancel", cancel, false)), BorderLayout.SOUTH);
         location.addActionListener(e -> { if (!binding) loadEquipment(null); });
         equipment.addActionListener(e -> { if (!binding) selectEquipment(); });
     }
