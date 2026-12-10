@@ -3,7 +3,6 @@ package edu.campus.maintenance.ui.screen;
 import edu.campus.maintenance.application.RequestFlow;
 import edu.campus.maintenance.domain.Student;
 import edu.campus.maintenance.support.*;
-import edu.campus.maintenance.ui.Screen;
 import edu.campus.maintenance.ui.dialog.InvalidPhotoDialog;
 import edu.campus.maintenance.ui.state.RequestDraft;
 import java.awt.*;
@@ -27,7 +26,7 @@ public final class DetailsStepPanel extends JPanel {
         this.draft = draft;
         this.flow = flow;
         setBackground(PAPER);
-        add(header(Screen.DETAILS, "Provide Issue Details"), BorderLayout.NORTH);
+        add(stepHeading("Provide Issue Details"), BorderLayout.NORTH);
 
         name.setEditable(false); studentId.setEditable(false); photo.setEditable(false);
         category.addItem(""); IssueCategories.VALUES.forEach(category::addItem);

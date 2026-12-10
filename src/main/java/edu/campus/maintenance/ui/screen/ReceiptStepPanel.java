@@ -1,7 +1,6 @@
 package edu.campus.maintenance.ui.screen;
 
 import edu.campus.maintenance.domain.MaintenanceRequest;
-import edu.campus.maintenance.ui.Screen;
 import java.awt.*;
 import javax.swing.*;
 
@@ -12,7 +11,7 @@ public final class ReceiptStepPanel extends JPanel {
     public ReceiptStepPanel(Runnable dashboard) {
         super(new BorderLayout(0, 10));
         setBackground(PAPER);
-        add(header(Screen.RECEIPT, "Submission Receipt"), BorderLayout.NORTH);
+        add(stepHeading("Submission Receipt"), BorderLayout.NORTH);
         receipt.setEditable(false);
         add(content(section("Request Summary", paperText(receipt))), BorderLayout.CENTER);
         add(footer(actionButton("Return to Dashboard", dashboard, true)), BorderLayout.SOUTH);

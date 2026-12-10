@@ -1,7 +1,6 @@
 package edu.campus.maintenance.ui.screen;
 
 import edu.campus.maintenance.domain.Student;
-import edu.campus.maintenance.ui.Screen;
 import edu.campus.maintenance.ui.UiSupport;
 import edu.campus.maintenance.ui.state.RequestDraft;
 import java.awt.*;
@@ -25,7 +24,7 @@ public final class ReviewStepPanel extends JPanel {
         super(new BorderLayout(0, 10));
         setBackground(PAPER);
 
-        JPanel header = header(Screen.REVIEW, "Review Request");
+        JPanel header = stepHeading("Review Request");
         JLabel notice = new JLabel("SKELETON PREVIEW — no validation or submission success is implied.");
         notice.setForeground(MUTED);
         notice.setBorder(BorderFactory.createEmptyBorder(4, 24, 0, 24));

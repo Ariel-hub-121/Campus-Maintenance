@@ -1,28 +1,31 @@
 package edu.campus.maintenance.ui.screen;
 
-import edu.campus.maintenance.ui.UiSupport;
 import java.awt.*;
 import java.util.Arrays;
 import java.util.function.BiConsumer;
 import javax.swing.*;
+
+import static edu.campus.maintenance.ui.screen.RequestStepAppearance.*;
 
 public final class LoginPanel extends JPanel {
     private final JTextField username = new JTextField(20);
     private final JPasswordField password = new JPasswordField(20);
 
     public LoginPanel(BiConsumer<String, String> onLogin) {
-        super(new BorderLayout());
-        JPanel page = UiSupport.page("Login");
-        JPanel fields = new JPanel(new GridLayout(0, 2, 12, 12));
-        fields.add(new JLabel("Username"));
-        fields.add(username);
-        fields.add(new JLabel("Password"));
-        fields.add(password);
-        fields.add(new JLabel("Fictional demo accounts"));
-        fields.add(new JLabel("student01 / student02 / admin01 / admin02 — see README"));
-        JPanel holder = new JPanel(new BorderLayout());
-        holder.add(fields, BorderLayout.NORTH);
-        page.add(holder, BorderLayout.CENTER);
+        super(new BorderLayout(0, 14));
+        setBackground(PAPER);
+        add(header("Login"), BorderLayout.NORTH);
+        input(username);
+        input(password);
+        JPanel fields = form();
+        addField(fields, "Username", username);
+        addField(fields, "Password", password);
+
+        JLabel accounts = new JLabel("<html>student01 / student02<br>admin01 / admin02 — see README</html>");
+        accounts.setForeground(MUTED);
+        accounts.setFont(accounts.getFont().deriveFont(Font.PLAIN, 14f));
+        accounts.setVerticalAlignment(SwingConstants.TOP);
+        accounts.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         Runnable submit = () -> {
             char[] secret = password.getPassword();
             // Account names never contain spaces; trimming avoids a confusing "wrong
@@ -36,8 +39,12 @@ public final class LoginPanel extends JPanel {
         };
         username.addActionListener(e -> password.requestFocusInWindow()); // Enter: move on to the password
         password.addActionListener(e -> submit.run()); // Enter: log in
-        page.add(UiSupport.buttons(UiSupport.button("Log In", submit)), BorderLayout.SOUTH);
-        add(page);
+        JPanel credentials = new JPanel(new BorderLayout());
+        credentials.setOpaque(false);
+        credentials.add(fields, BorderLayout.NORTH);
+        credentials.add(actionRow(actionButton("Log In", submit, true)), BorderLayout.SOUTH);
+        add(topAligned(content(section("Sign In", credentials),
+                section("Fictional demo accounts", accounts))), BorderLayout.CENTER);
     }
 
     public void clear() {

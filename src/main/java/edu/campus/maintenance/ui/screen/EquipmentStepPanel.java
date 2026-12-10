@@ -2,7 +2,6 @@ package edu.campus.maintenance.ui.screen;
 
 import edu.campus.maintenance.domain.Equipment;
 import edu.campus.maintenance.infrastructure.MemoryStore;
-import edu.campus.maintenance.ui.Screen;
 import edu.campus.maintenance.ui.state.RequestDraft;
 import java.awt.*;
 import javax.swing.*;
@@ -19,7 +18,7 @@ public final class EquipmentStepPanel extends JPanel {
         super(new BorderLayout(0, 10));
         this.draft = draft;
         setBackground(PAPER);
-        add(header(Screen.EQUIPMENT, "Select Location and Equipment"), BorderLayout.NORTH);
+        add(stepHeading("Select Location and Equipment"), BorderLayout.NORTH);
 
         input(location);
         input(equipment);
