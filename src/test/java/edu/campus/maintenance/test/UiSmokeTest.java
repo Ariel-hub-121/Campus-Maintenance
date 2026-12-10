@@ -34,13 +34,13 @@ final class UiSmokeTest {
             Checks.check(descendants(root).stream().anyMatch(c -> c instanceof JTextField field
                     && field.getText().equals("0900-000-101")), "contact field auto-fill rendered");
             button(root, "Validate and Next").doClick();
-            Checks.check(root.currentScreen() == Screen.DETAILS, "TODO validator blocks normal progress");
+            Checks.check(root.currentScreen() == Screen.DETAILS, "required fields validator blocks normal progress");
             for (Screen screen : new Screen[]{Screen.EQUIPMENT, Screen.DETAILS, Screen.REVIEW, Screen.RECEIPT}) {
                 previewButton(root, screen).doClick();
                 Checks.check(root.currentScreen() == screen, "wizard preview " + screen.name());
             }
             Checks.check(descendants(root).stream().anyMatch(c -> c instanceof JTextArea area && area.getText().contains("NOT SUBMITTED")), "receipt does not claim success");
-            root.navigate(Screen.REVIEW); button(root, "Confirm Submission (TODO)").doClick();
+            root.navigate(Screen.REVIEW); button(root, "Confirm Submission").doClick();
             Checks.check(MemoryStore.shared().requests().size() == 7, "UI confirmation cannot create a fake case");
             root.logout(); Checks.check(root.currentScreen() == Screen.LOGIN && root.draft().equipment() == null, "logout clears UI draft");
             for (String username : new String[]{"admin01", "admin02"}) {

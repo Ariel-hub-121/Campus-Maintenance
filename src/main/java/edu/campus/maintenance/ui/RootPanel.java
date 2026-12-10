@@ -95,7 +95,7 @@ public final class RootPanel extends JPanel {
                 if (screen == Screen.EQUIPMENT) equipment.bind();
                 if (screen == Screen.DETAILS) details.bind(student);
                 if (screen == Screen.REVIEW) review.bind(student, draft);
-                if (screen == Screen.RECEIPT) receipt.bind(submitted);
+                if (screen == Screen.RECEIPT) receipt.bind(submitted, lastNotificationResults);
                 wizard.showStep(screen); cards.show(body, "WIZARD");
             }
         }

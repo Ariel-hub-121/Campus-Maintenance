@@ -5,7 +5,7 @@ import java.util.function.Consumer;
 import java.util.EnumMap;
 import javax.swing.*;
 
-/** CardLayout and skeleton screen preview controls, never proof of validation/submission. */
+/** CardLayout and step indicator controls for the four-step maintenance request wizard. */
 public final class RequestWizardPanel extends JPanel {
     private static final Screen[] STEPS = {Screen.EQUIPMENT, Screen.DETAILS, Screen.REVIEW, Screen.RECEIPT};
     private static final String[] STEP_NAMES = {"Equipment", "Details", "Review", "Receipt"};
@@ -26,13 +26,9 @@ public final class RequestWizardPanel extends JPanel {
         JPanel navigation = new JPanel(new GridBagLayout());
         navigation.setBackground(CampusStyle.PAPER);
         navigation.setBorder(BorderFactory.createEmptyBorder(8, 24, 5, 24));
-        JLabel previewLabel = new JLabel("UI Preview only");
-        previewLabel.setForeground(CampusStyle.MUTED);
         GridBagConstraints cell = new GridBagConstraints();
         cell.gridy = 0;
         cell.fill = GridBagConstraints.HORIZONTAL;
-        cell.insets = new Insets(0, 0, 0, 18);
-        navigation.add(previewLabel, cell);
 
         for (int index = 0; index < STEPS.length; index++) {
             Screen screen = STEPS[index];

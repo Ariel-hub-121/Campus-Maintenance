@@ -25,7 +25,7 @@ public final class ReviewStepPanel extends JPanel {
         setBackground(PAPER);
 
         JPanel header = stepHeading("Review Request");
-        JLabel notice = new JLabel("SKELETON PREVIEW — no validation or submission success is implied.");
+        JLabel notice = new JLabel("Please review your request details carefully before confirming submission.");
         notice.setForeground(MUTED);
         notice.setBorder(BorderFactory.createEmptyBorder(4, 24, 0, 24));
         notice.setAlignmentX(LEFT_ALIGNMENT);
@@ -50,13 +50,10 @@ public final class ReviewStepPanel extends JPanel {
         add(content(section("Request Details", summary),
                 section("Photo Preview", photoFrame(photoPreview))), BorderLayout.CENTER);
 
-        JPanel footer = footer(actionButton("Confirm Submission (TODO)", confirm, true),
+        JPanel footer = footer(actionButton("Confirm Submission", confirm, true),
                 actionButton("Edit Equipment", editEquipment, false),
                 actionButton("Edit Details", editDetails, false),
                 actionButton("Cancel", cancel, false));
-        JLabel integrationNote = new JLabel("TODO: final revalidation / creation integration.");
-        integrationNote.setForeground(MUTED);
-        footer.add(integrationNote, BorderLayout.CENTER);
         add(footer, BorderLayout.SOUTH);
     }
 

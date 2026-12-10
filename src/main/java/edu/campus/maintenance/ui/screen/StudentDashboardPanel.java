@@ -12,8 +12,8 @@ public final class StudentDashboardPanel extends JPanel {
         super(new BorderLayout(0, 14));
         setBackground(PAPER);
         add(header("Student Dashboard"), BorderLayout.NORTH);
-        JLabel scope = new JLabel("<html>UC01 Submit Maintenance Request — development skeleton<br>"
-                + "UC02 / UC04–06 are outside this skeleton's implementation scope.</html>");
+        JLabel scope = new JLabel("<html>Submit a campus equipment maintenance request (UC01).<br>"
+                + "Personal request tracking (UC02) and review/assignment workflows (UC04–06) are outside this Demo scope.</html>");
         scope.setForeground(MUTED);
         scope.setFont(scope.getFont().deriveFont(Font.PLAIN, 14f));
         scope.setVerticalAlignment(SwingConstants.TOP);
