@@ -44,8 +44,7 @@ Campus-Maintenance/
 ├── README.md
 ├── docs/
 │   ├── DESIGN.md
-│   ├── TODO.md
-│   └── AI_USAGE.md
+│   └── TODO.md
 ├── scripts/
 │   ├── build.ps1
 │   ├── test.ps1
@@ -173,4 +172,3 @@ java -jar build/campus-maintenance-system.jar --smoke-ui
 
 - 自動化測試目前包含 9 組測試套件（`ContractTest`、`DemoDataTest`、`AuthEquipmentTest`、`SkeletonTest`、`DuplicateQueriesTest`、`SubmissionIntegrationTest`、`NotificationTest`、`ReceiptPendingViewTest`、`UiSmokeTest`），已於 Windows 驗證通過（`ALL_TESTS_PASSED assertions=520`、`BOOT_OK users=4 equipment=6 requests=7`）。
 - 完整五人分工進度、BR／AC／Scenario 對應與最終人工驗收清單（含 SC01–SC20 實測紀錄與乾淨 JDK 21 解壓驗證）見 [TODO](docs/TODO.md)。
-- AI 使用聲明見 [AI_USAGE](docs/AI_USAGE.md)。

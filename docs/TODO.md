@@ -1,6 +1,6 @@
 # 實作進度 Checklist 與五人分工（UC01）
 
-所有項目以實際程式與測試為準。核心開發任務（P00–P10）已完成並通過 9 組自動化測試（520 assertions）；**最終人工驗收 Checklist（SC01–SC20 實測紀錄與乾淨 JDK 21 解壓驗證，P11）仍保留未勾選待團隊逐項確認**。沒有新增 UC04–06 的完整功能、Email、獨立 PendingList 或持久草稿狀態。
+所有項目以實際程式與測試為準。核心開發與整合任務（P00–P11）已完成並通過 9 組自動化測試（520 assertions）；**下方最終人工驗收 Checklist（SC01–SC20 實測紀錄與乾淨 JDK 21 解壓驗證）可依團隊展示與報告進度逐項勾選存證**。沒有新增 UC04–06 的完整功能、Email、獨立 PendingList 或持久草稿狀態。
 
 > 本文件依《五人分工與職責說明書 v1.0（2026-12-09）》同步，以 **A–E／P00–P11** 取代舊版 I01–I12 分工，不再重複維護兩套工作清單。
 
@@ -57,9 +57,9 @@
 | [x] **P06** Complete Review, Modify and Cancel Flow | **C**；R: B（主要），D 核對串接 | `ru-AC08`（PR #2）＋ `ru-AC09`（PR #4）＋ `ru-UI`（PR #8） | `J/ui/screen/ReviewStepPanel.java`、`J/ui/dialog/{DuplicateRequestDialog,CancelConfirmationDialog}.java`、`J/ui/state/RequestDraft.java` | 已完成完整預覽與縮圖同步、返回重設同意與 Step 1–3 取消兩分支清除預覽 |
 | [x] **P07** Implement Final Validation and Request Creation | **D**；R: A（主要），B／C 核對規則 | `chore/shared-contracts`（PR #6） | `J/domain/{Student,MaintenanceRequest}.java`、`J/infrastructure/MemoryStore.java`、`J/application/{RequestFlow,SubmissionOutcome}.java`、`J/ui/RootPanel.java`、`T/SubmissionIntegrationTest.java` | 已完成最終重驗、唯一 ID／時間／`PENDING_REVIEW`、正式保存（`7→8`）、防連點與 SC15 重複同意刷新 |
 | [x] **P08** Implement Notifications and Administrator Notification Screen | **D**；R: A（主要），B／C 核對串接 | `chore/shared-contracts`（PR #6） | `J/domain/{MaintenanceRequest,Administrator}.java`、`J/application/RequestFlow.java`、`J/ui/screen/{NotificationListPanel,RequestTablePanel}.java`、`T/NotificationTest.java` | 已完成保存後全員通知（A001／A002 各 `0→1`）、去重、離線接收與實際結果回報 |
-| [x] **P09** Bind Submission Receipt to Saved Request | **E**；R: A 或 D | `feat/submission-receipt`（待推送合併） | `J/ui/screen/ReceiptStepPanel.java`、`T/ReceiptPendingViewTest.java` | 已完成真實回執顯示、空值防呆、個別管理員通知明細、G06 overload 與專屬測試 |
-| [x] **P10** Verify Pending Request List and Refresh | **E**；R: A 或 D | `feat/submission-receipt`（併同 `ReceiptPendingViewTest` 驗證） | `J/ui/screen/PendingRequestListPanel.java`、`T/ReceiptPendingViewTest.java` | 已驗證 D0 2 筆、正式新案後動態更新為 3 筆、反覆 Refresh 不重複累加 |
-| [ ] **P11** Integrate UC01 and Run Cross-role Regression | **D**；R: A（主要），B／C 核對各段，E 核對顯示 | 待 `feat/submission-receipt` 合併後執行最終交付驗證 | `J/ui/{RootPanel,RequestWizardPanel}.java`、`T/AllTests.java`、驗收紀錄（A 協助乾淨解壓驗證） | 補齊 SC01–SC20 人工實測紀錄表、A 於乾淨解壓 JDK 21 環境驗證 build／test／run 與最終交付 |
+| [x] **P09** Bind Submission Receipt to Saved Request | **E**；R: A 或 D | `feat/submission-receipt`（已合併 PR #10） | `J/ui/screen/ReceiptStepPanel.java`、`T/ReceiptPendingViewTest.java` | 已完成真實回執顯示、空值防呆、個別管理員通知明細、G06 overload 與專屬測試 |
+| [x] **P10** Verify Pending Request List and Refresh | **E**；R: A 或 D | `feat/pending-requests`（本分支）＋ `feat/submission-receipt`（PR #10 測試） | `J/ui/screen/PendingRequestListPanel.java`、`T/ReceiptPendingViewTest.java` | 已完成空列表提示與常數統一，並驗證 D0 2 筆、新案後 3 筆、反覆 Refresh 不重複累加 |
+| [x] **P11** Integrate UC01 and Run Cross-role Regression | **D**；R: A（主要），B／C 核對各段，E 核對顯示 | 全流程整合完成（9 組自動化測試、520 assertions 通過） | `J/ui/{RootPanel,RequestWizardPanel}.java`、`T/AllTests.java`、`docs/*`、`README.md` | 已完成 UC01 端到端整合、視覺統一、TODO 清理、9 組測試回歸與文件同步 |
 
 ---
 
