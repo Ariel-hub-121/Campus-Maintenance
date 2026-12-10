@@ -7,6 +7,7 @@ public final class AllTests {
         DemoDataTest.run(); System.out.println("PASS D0 baseline / shared references / reset behavior");
         AuthEquipmentTest.run(); System.out.println("PASS Login / role routing / equipment selection");
         SkeletonTest.run(); System.out.println("PASS Fixtures / sessions / drafts / explicit TODO boundaries");
+        DuplicateQueriesTest.run(); System.out.println("PASS Boolean duplicate query / equipment ID / six repair statuses");
         SubmissionIntegrationTest.run(); System.out.println("PASS Validation delegation / persistence / creation / cancellation");
         NotificationTest.run(); System.out.println("PASS Administrator notifications / deduplication / pending query");
         UiSmokeTest.run(); System.out.println("PASS Swing panels / role guards / CardLayout / button actions");
