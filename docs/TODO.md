@@ -15,7 +15,7 @@
 ## 共同介面先確認
 
 - [ ] MemoryStore 正式儲存與唯一 ID 檢查須使用同一來源；定義原子性及避免重複提交方式。
-- [ ] 確認 `Student.cancelDraft()` 與 UI RequestDraft 的清除協作，不新增 Domain Form。
+- [x] `Student.cancelDraft()` 保留 UML 介面，`RequestFlow` 清除當次 UI `RequestDraft`，`RootPanel` 更新預覽與畫面。
 - [ ] 確認 void 通知方法的實際執行結果如何傳給 Receipt UI；部分失敗政策不得自行假設。
 - [ ] 確認摘要新增授權；未核准維持僅 Boolean，不阻塞其餘主流程。
 

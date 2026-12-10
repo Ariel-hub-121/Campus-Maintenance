@@ -16,7 +16,7 @@
 | Photo Validation and Preview | 選檔及預覽元件已備妥；驗證 TODO，未通過前不顯示合法預覽 |
 | Required Fields / Duplicate / Summary | Domain API 保留；TODO 明確拋出例外，不回假 true／false／空摘要 |
 | Review and Confirmation | 草稿可讀預覽；最終提交 TODO，不建案 |
-| Cancel Request | 確認視窗及串接點已備妥；domain 取消 TODO，確認後會告知未完成並保留資料 |
+| Cancel Request | 繼續編輯會留在原步驟並保留資料；確認取消會清除草稿與預覽、回學生首頁，案件與通知維持原樣 |
 | Request Creation / Unique ID / Initial Status / Notification | TODO；不可顯示建案成功或假通知 |
 | Submission Receipt | 無已保存案件時顯示 `NOT SUBMITTED`，僅供版面預覽 |
 | Administrator Notifications | 已接本管理員實際集合讀取；D0 為 0，接收通知邏輯 TODO |
