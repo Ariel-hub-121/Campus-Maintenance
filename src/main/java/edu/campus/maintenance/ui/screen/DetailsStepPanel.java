@@ -82,7 +82,7 @@ public final class DetailsStepPanel extends JPanel {
         File file = chooser.getSelectedFile();
         String path = file.getAbsolutePath();
 
-        if (!DetailsRules.validatePhoto(path) || !preview.showPhoto(file)) {
+        if (!Boolean.TRUE.equals(flow.validatePhoto(path)) || !preview.showPhoto(file)) {
             InvalidPhotoDialog.show(this);
             return;
         }
