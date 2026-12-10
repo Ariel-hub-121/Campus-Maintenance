@@ -10,6 +10,7 @@ public final class AllTests {
         DuplicateQueriesTest.run(); System.out.println("PASS Boolean duplicate query / equipment ID / six repair statuses");
         SubmissionIntegrationTest.run(); System.out.println("PASS Validation delegation / persistence / creation / cancellation");
         NotificationTest.run(); System.out.println("PASS Administrator notifications / deduplication / pending query");
+        ReceiptPendingViewTest.run(); System.out.println("PASS Receipt binding / G06 delivery details / pending list refresh");
         UiSmokeTest.run(); System.out.println("PASS Swing panels / role guards / CardLayout / button actions");
         System.out.println("ALL_TESTS_PASSED assertions=" + Checks.assertions);
     }
