@@ -38,13 +38,13 @@ final class SkeletonTest {
         Checks.check(!draft.allowDuplicate(), "equipment edit resets consent");
         var candidate = new MaintenanceRequest(student, draft.equipment(), draft.category(), draft.description(), "", "");
         Checks.check(candidate.getRequestId() == null && candidate.getRequestDate() == null && candidate.getRepairStatus() == null, "candidate has no formal identity/status");
-        // Anonymous summaries remain blocked until BR06 authorization is confirmed.
-        Runnable[] remainingTodos = {
+        // Anonymous summaries remain disabled until BR06 authorization is approved.
+        Runnable[] disabledSummaryApis = {
             () -> DuplicateQueries.getOpenRequestSummaries(draft.equipment()),
             () -> MaintenanceRequest.getOpenRequestSummaries(draft.equipment())
         };
-        for (Runnable todo : remainingTodos) {
-            Checks.throwsType(FeatureNotImplementedException.class, todo, "remaining P05 TODO must fail explicitly");
+        for (Runnable api : disabledSummaryApis) {
+            Checks.throwsType(FeatureNotImplementedException.class, api, "unapproved BR06 summary API must fail explicitly");
         }
         RequestFlow flow = new RequestFlow();
         Checks.throwsType(IllegalStateException.class, () -> flow.approvedSummaries(draft.equipment()), "summary authorization default closed");

@@ -30,7 +30,7 @@ public final class DuplicateQueries {
     }
 
     public static List<Map<String, Object>> getOpenRequestSummaries(Equipment equipment) {
-        // TODO P05 (BR06): grouped summary maps with keys issueCategory:String, repairStatus:String, count:Integer.
+        // BR06: anonymous grouped summary remains disabled until group authorization is approved.
         throw new FeatureNotImplementedException("DuplicateQueries.getOpenRequestSummaries");
     }
 }

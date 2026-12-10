@@ -3,7 +3,7 @@ package edu.campus.maintenance.ui.dialog;
 import edu.campus.maintenance.ui.UiSupport;
 import java.awt.Component;
 
-/** UI shell. Field-by-field diagnostics are TODO, Boolean domain signature is unchanged. */
+/** Displays required-field validation warning while keeping the Boolean domain signature unchanged. */
 public final class RequiredFieldsDialog {
     private RequiredFieldsDialog() { }
     public static void show(Component owner) {
