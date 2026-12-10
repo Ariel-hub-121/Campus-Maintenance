@@ -2,11 +2,13 @@ package edu.campus.maintenance.ui;
 
 import edu.campus.maintenance.application.*;
 import edu.campus.maintenance.domain.*;
+import edu.campus.maintenance.infrastructure.MemoryStore;
 import edu.campus.maintenance.support.FeatureNotImplementedException;
 import edu.campus.maintenance.ui.dialog.*;
 import edu.campus.maintenance.ui.screen.*;
 import edu.campus.maintenance.ui.state.RequestDraft;
 import java.awt.*;
+import java.util.Map;
 import javax.swing.*;
 
 public final class RootPanel extends JPanel {
@@ -17,6 +19,8 @@ public final class RootPanel extends JPanel {
     private final RequestFlow flow = new RequestFlow();
     private Screen currentScreen = Screen.LOGIN;
     private MaintenanceRequest submitted;
+    private Map<String, Boolean> lastNotificationResults = Map.of();
+    private boolean submitting;
     private final LoginPanel login;
     private final StudentDashboardPanel studentDashboard;
     private final AdministratorDashboardPanel adminDashboard;
@@ -58,17 +62,17 @@ public final class RootPanel extends JPanel {
         body.add(pending, Screen.PENDING.name()); body.add(wizard, "WIZARD"); add(body); navigate(Screen.LOGIN);
     }
     public boolean login(String username, String password) {
-        draft.clear(); submitted = null;
+        draft.clear(); submitted = null; lastNotificationResults = Map.of();
         var user = session.login(username, password);
         if (user.isEmpty()) { navigate(Screen.LOGIN); return false; }
         navigate(user.get() instanceof Student ? Screen.STUDENT_DASHBOARD : Screen.ADMIN_DASHBOARD);
         return true;
     }
     public void logout() {
-        draft.clear(); submitted = null; session.logout(); login.clear(); navigate(Screen.LOGIN);
+        draft.clear(); submitted = null; lastNotificationResults = Map.of(); session.logout(); login.clear(); navigate(Screen.LOGIN);
     }
     public void beginRequest() {
-        draft.begin(student()); submitted = null; navigate(Screen.EQUIPMENT);
+        draft.begin(student()); submitted = null; lastNotificationResults = Map.of(); navigate(Screen.EQUIPMENT);
     }
     public void navigate(Screen screen) {
         if (screen == Screen.LOGIN && session.currentUser() != null) {
@@ -104,13 +108,41 @@ public final class RootPanel extends JPanel {
         } catch (FeatureNotImplementedException ex) { UiSupport.message(this, "Not Implemented", ex.getMessage()); }
     }
     private void confirm() {
+        if (submitting) return;
+        submitting = true;
         try {
-            MaintenanceRequest request = flow.confirm(student(), draft);
-            if (request == null) { RequiredFieldsDialog.show(this); return; }
-            // TODO: verify formal-store membership and bind the actual notification outcome.
-            // Receipt is intentionally gated until the complete creation contract is implemented.
-            UiSupport.message(this, "Not Implemented", "TODO: 正式保存及通知結果核對尚未接好；不顯示成功回執。");
-        } catch (FeatureNotImplementedException ex) { UiSupport.message(this, "Not Implemented", ex.getMessage()); }
+            SubmissionOutcome outcome = flow.submit(student(), draft);
+            switch (outcome.status()) {
+                case MISSING_REQUIRED_FIELDS -> {
+                    RequiredFieldsDialog.show(this);
+                    edit(draft.equipment() == null ? Screen.EQUIPMENT : Screen.DETAILS);
+                }
+                case INVALID_PHOTO -> {
+                    InvalidPhotoDialog.show(this);
+                    edit(Screen.DETAILS);
+                }
+                case UNCONFIRMED_DUPLICATE -> {
+                    if (!DuplicateRequestDialog.submitAnyway(this)) { edit(Screen.DETAILS); return; }
+                    draft.confirmCurrentDuplicate();
+                }
+                case CREATED -> {
+                    MaintenanceRequest request = outcome.request();
+                    if (request == null || !MemoryStore.shared().containsRequest(request)) {
+                        UiSupport.message(this, "Submission Error", "案件未確認寫入正式儲存，不顯示成功回執。");
+                        return;
+                    }
+                    submitted = request;
+                    lastNotificationResults = outcome.notificationResults();
+                    draft.clear();
+                    navigate(Screen.RECEIPT);
+                }
+                case REJECTED -> UiSupport.message(this, "Submission Rejected", outcome.message());
+            }
+        } catch (FeatureNotImplementedException ex) {
+            UiSupport.message(this, "Not Implemented", ex.getMessage());
+        } finally {
+            submitting = false;
+        }
     }
     private void cancel() {
         if (!CancelConfirmationDialog.confirm(this)) return;
@@ -128,4 +160,5 @@ public final class RootPanel extends JPanel {
     /** Implementation supplement: exposes UI state for integration smoke tests only. */
     public Screen currentScreen() { return currentScreen; }
     public RequestDraft draft() { return draft; }
+    public Map<String, Boolean> lastNotificationResults() { return lastNotificationResults; }
 }
