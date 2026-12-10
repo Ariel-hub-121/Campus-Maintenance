@@ -20,7 +20,7 @@ public final class DetailsStepPanel extends JPanel {
     private final JTextArea description = new JTextArea(4, 30);
     private final JTextField contact = new JTextField();
     private final JTextField photo = new JTextField();
-    private final JLabel preview = new JLabel("Photo preview: TODO validation integration");
+    private final JLabel preview = new JLabel("No photo selected");
     public DetailsStepPanel(RequestDraft draft, RequestFlow flow, Runnable back, Runnable next, Runnable cancel) {
         super(new BorderLayout()); this.draft = draft; this.flow = flow;
         JPanel page = UiSupport.page("Step 2: Provide Issue Details");
@@ -48,24 +48,58 @@ public final class DetailsStepPanel extends JPanel {
         name.setText(student.getName()); studentId.setText(student.getStudentId());
         category.setSelectedItem(draft.category()); description.setText(draft.description());
         contact.setText(draft.contactInfo()); photo.setText(draft.photoPath());
-        if (draft.photoPath().isBlank()) { preview.setIcon(null); preview.setText("No photo selected"); }
+        preview.setIcon(null);
+        preview.setText("No photo selected");
+
+        if (!draft.photoPath().isBlank()) {
+            java.io.File file = new java.io.File(draft.photoPath());
+            if (!showPhotoPreview(file)) {
+                preview.setText("Photo unavailable");
+            }
+        }
     }
     public void save() {
         draft.setDetails((String) category.getSelectedItem(), description.getText(), contact.getText(), photo.getText());
     }
     private void choosePhoto() {
-        save(); JFileChooser chooser = new JFileChooser();
-        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
-        String path = chooser.getSelectedFile().getPath();
+        save();
+
+        JFileChooser chooser = new JFileChooser();
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        java.io.File file = chooser.getSelectedFile();
+        String path = file.getAbsolutePath();
+
+        if (!DetailsRules.validatePhoto(path) || !showPhotoPreview(file)) {
+            InvalidPhotoDialog.show(this);
+            return;
+        }
+
+        photo.setText(path);
+        save();
+    }
+
+    private boolean showPhotoPreview(java.io.File file) {
         try {
-            if (!Boolean.TRUE.equals(flow.validatePhoto(path))) { InvalidPhotoDialog.show(this); return; }
-            // UI rendering only; the domain validator must approve before this branch can run.
-            var image = ImageIO.read(chooser.getSelectedFile());
-            if (image == null) { InvalidPhotoDialog.show(this); return; }
-            photo.setText(path); preview.setText("");
-            preview.setIcon(new ImageIcon(image.getScaledInstance(150, 95, Image.SCALE_SMOOTH))); save();
-        } catch (FeatureNotImplementedException ex) {
-            UiSupport.message(this, "Not Implemented", ex.getMessage());
-        } catch (IOException ex) { InvalidPhotoDialog.show(this); }
+            var image = ImageIO.read(file);
+            if (image == null) {
+                return false;
+            }
+
+            // 保留長寬比，避免直拍的照片被壓扁。
+            double scale = Math.min(150.0 / image.getWidth(), 95.0 / image.getHeight());
+            scale = Math.min(scale, 1.0);
+            int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
+            int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
+
+            Image thumbnail = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+            preview.setIcon(new ImageIcon(thumbnail));
+            preview.setText("");
+            return true;
+        } catch (IOException | SecurityException ex) {
+            return false;
+        }
     }
 }
