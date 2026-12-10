@@ -43,9 +43,6 @@ public final class RootPanel extends JPanel {
     public RootPanel(Predicate<Component> confirmCancellation) {
         super(new BorderLayout());
         this.confirmCancellation = Objects.requireNonNull(confirmCancellation);
-        JLabel banner = new JLabel("SKELETON — business validation / creation / delivery are TODO; preview is not submission.");
-        banner.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-        banner.setOpaque(true); banner.setBackground(new Color(255, 244, 206)); add(banner, BorderLayout.NORTH);
         login = new LoginPanel((name, password) -> {
             if (!login(name, password)) UiSupport.message(this, "Login Failed", "帳號或密碼錯誤。");
         });
@@ -98,7 +95,7 @@ public final class RootPanel extends JPanel {
                 if (screen == Screen.EQUIPMENT) equipment.bind();
                 if (screen == Screen.DETAILS) details.bind(student);
                 if (screen == Screen.REVIEW) review.bind(student, draft);
-                if (screen == Screen.RECEIPT) receipt.bind(submitted);
+                if (screen == Screen.RECEIPT) receipt.bind(submitted, lastNotificationResults);
                 wizard.showStep(screen); cards.show(body, "WIZARD");
             }
         }

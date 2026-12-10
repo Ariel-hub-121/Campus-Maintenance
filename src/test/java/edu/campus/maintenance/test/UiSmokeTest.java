@@ -34,12 +34,13 @@ final class UiSmokeTest {
             Checks.check(descendants(root).stream().anyMatch(c -> c instanceof JTextField field
                     && field.getText().equals("0900-000-101")), "contact field auto-fill rendered");
             button(root, "Validate and Next").doClick();
-            Checks.check(root.currentScreen() == Screen.DETAILS, "TODO validator blocks normal progress");
+            Checks.check(root.currentScreen() == Screen.DETAILS, "required fields validator blocks normal progress");
             for (Screen screen : new Screen[]{Screen.EQUIPMENT, Screen.DETAILS, Screen.REVIEW, Screen.RECEIPT}) {
-                root.navigate(screen); Checks.check(root.currentScreen() == screen, "wizard preview " + screen.name());
+                previewButton(root, screen).doClick();
+                Checks.check(root.currentScreen() == screen, "wizard preview " + screen.name());
             }
             Checks.check(descendants(root).stream().anyMatch(c -> c instanceof JTextArea area && area.getText().contains("NOT SUBMITTED")), "receipt does not claim success");
-            root.navigate(Screen.REVIEW); button(root, "Confirm Submission (TODO)").doClick();
+            root.navigate(Screen.REVIEW); button(root, "Confirm Submission").doClick();
             Checks.check(MemoryStore.shared().requests().size() == 7, "UI confirmation cannot create a fake case");
             root.logout(); Checks.check(root.currentScreen() == Screen.LOGIN && root.draft().equipment() == null, "logout clears UI draft");
             for (String username : new String[]{"admin01", "admin02"}) {
@@ -78,7 +79,7 @@ final class UiSmokeTest {
         draft.setDetails("OTHER", "Photo preview", "", photo);
         var review = descendants(root).stream().filter(ReviewStepPanel.class::isInstance)
                 .map(ReviewStepPanel.class::cast).findFirst().orElseThrow();
-        var reviewButton = button(root, Screen.REVIEW.toString());
+        var reviewButton = previewButton(root, Screen.REVIEW);
 
         reviewButton.doClick();
         var original = thumbnail(review);
@@ -205,6 +206,11 @@ final class UiSmokeTest {
     private static List<List<MaintenanceRequest>> notifications(MemoryStore store) {
         return store.users().stream().filter(Administrator.class::isInstance).map(Administrator.class::cast)
                 .map(Administrator::getNotifications).toList();
+    }
+    private static JButton previewButton(Container root, Screen screen) {
+        return descendants(root).stream().filter(c -> c instanceof JButton button
+                        && ("Preview: " + screen).equals(button.getToolTipText()))
+                .map(JButton.class::cast).findFirst().orElseThrow();
     }
     private static JButton button(Container root, String text) {
         return descendants(root).stream().filter(c -> c instanceof JButton b && b.getText().equals(text))
